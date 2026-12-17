@@ -1,0 +1,23 @@
+import { refuse } from './model.js';
+import { intake } from './intake.js';
+import { claim, release } from './claim.js';
+import { checkInvariants } from './invariants.js';
+
+const RULES = { INTAKE: intake, CLAIM: claim, RELEASE: release };
+
+// The single entry point: apply(state, command) -> { ok: true, state, touched } or { ok: false, status, code, message }.
+// It never changes `state`. After every accepted command it re-checks all invariants; a violation means a bug
+// in the rules, so it throws and nothing gets saved.
+export function apply(state, command) {
+  const rule = RULES[command?.type];
+  if (!rule) return refuse(400, 'BAD_INPUT', `Unknown command type "${command?.type}".`);
+
+  const result = rule(state, command);
+  if (!result.ok) return result;
+
+  const problems = checkInvariants(result.state);
+  if (problems.length > 0) {
+    throw new Error(`Invariant violated after ${command.type}: ${problems.join('; ')}`);
+  }
+  return result;
+}
