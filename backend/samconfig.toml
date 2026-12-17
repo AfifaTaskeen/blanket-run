@@ -12,3 +12,5 @@ capabilities = "CAPABILITY_IAM"
 resolve_s3 = true
 confirm_changeset = true
 disable_rollback = false
+# Exact browser origins allowed by CORS (no wildcards): local dev + the Amplify site.
+parameter_overrides = "AllowedOrigins=\"http://localhost:5173,https://main.d3ig1lnzdszht3.amplifyapp.com\""

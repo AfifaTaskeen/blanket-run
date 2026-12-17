@@ -5,8 +5,8 @@ Description: Blanket Run - Chunk 1B skeleton (HTTP API -> Lambda -> DynamoDB). H
 Parameters:
   AllowedOrigins:
     Type: CommaDelimitedList
-    Default: http://localhost:5173
-    Description: Browser origins allowed by CORS. Add the Amplify URL after Amplify exists.
+    Default: http://localhost:5173,https://main.d3ig1lnzdszht3.amplifyapp.com
+    Description: Browser origins allowed by CORS (exact origins only, no wildcards). Local dev plus the Amplify site.
 
   LambdaRoleName:
     Type: String
