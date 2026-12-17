@@ -35,3 +35,11 @@ export function apply(state, command) {
   }
   return result;
 }
+
+// The same dispatch WITHOUT the invariant check. Only for tests that run a rule on a deliberately partial
+// state (the store tests use it to prove its dependency lists are complete). Never used to save anything.
+export function applyUnchecked(state, command) {
+  const rule = RULES[command?.type];
+  if (!rule) return refuse(400, 'BAD_INPUT', `Unknown command type "${command?.type}".`);
+  return rule(state, command);
+}

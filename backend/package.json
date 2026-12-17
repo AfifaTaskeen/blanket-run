@@ -13,5 +13,9 @@
   "devDependencies": {
     "fast-check": "^5.0.1",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "3.1192.0",
+    "@aws-sdk/lib-dynamodb": "3.1192.0"
   }
 }
