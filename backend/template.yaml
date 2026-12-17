@@ -1,0 +1,88 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Blanket Run - Chunk 1B skeleton (HTTP API -> Lambda -> DynamoDB). Health check only.
+
+Parameters:
+  AllowedOrigins:
+    Type: CommaDelimitedList
+    Default: http://localhost:5173
+    Description: Browser origins allowed by CORS. Add the Amplify URL after Amplify exists.
+
+  LambdaRoleName:
+    Type: String
+    Default: blanket-run-lambda-exec
+    Description: Name of the pre-created Lambda execution role (same account). Only the name; the account ID comes from AWS::AccountId.
+
+Resources:
+  # One table for everything (PK/SK design comes in later chunks).
+  # On-demand billing: no idle charge. TTL deletes expired demo data later.
+  Table:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+
+  # Explicit log group so logs are kept only 7 days.
+  HealthFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/blanket-run-health
+      RetentionInDays: 7
+
+  HealthFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: HealthFunctionLogGroup
+    Properties:
+      FunctionName: blanket-run-health
+      CodeUri: ./
+      Handler: src/api/health.handler
+      Runtime: nodejs24.x
+      Architectures: [arm64]
+      MemorySize: 128
+      Timeout: 5
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref Table
+      # Pre-created by the account owner (root) in the console: logs + project-table data access only.
+      # SAM does not create or edit any IAM role, so the deploy user needs no role-management rights.
+      Role: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${LambdaRoleName}
+      Events:
+        Health:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /health
+            Method: GET
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: !Ref AllowedOrigins
+        AllowMethods: [GET, POST, PUT, PATCH, OPTIONS]
+        AllowHeaders: [authorization, content-type, idempotency-key]
+        MaxAge: 600
+      # Throttling protects the public URL from being hammered.
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+
+Outputs:
+  ApiUrl:
+    Description: Base URL of the HTTP API
+    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
+  TableName:
+    Description: DynamoDB table name
+    Value: !Ref Table

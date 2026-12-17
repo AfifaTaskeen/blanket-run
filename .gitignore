@@ -10,6 +10,7 @@ coverage/
 # secrets and environment
 .env
 .env.*
+!.env.example
 *.pem
 *.key
 credentials*
