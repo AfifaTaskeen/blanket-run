@@ -108,12 +108,13 @@ const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 //   command    what the rules run (may add server-derived fields such as `side`, `runId`, `at`)
 //   authorize  optional (state) => refusal | null, the API's ownership check
 // Returns { ok: true, response, flags, replayed } or { ok: false, status, code, message, [replayed] }.
-export async function executeCommand({ db, sessionId, actorId, requestId, payload, command, sleep = defaultSleep, maxAttempts = MAX_ATTEMPTS, nowSeconds = Math.floor(Date.now() / 1000), authorize = null }) {
+async function executeInner(meter, { db, sessionId, actorId, requestId, payload, command, sleep = defaultSleep, maxAttempts = MAX_ATTEMPTS, nowSeconds = Math.floor(Date.now() / 1000), authorize = null }) {
   if (!sessionId || !actorId || !requestId) return refuse(400, 'BAD_INPUT', 'sessionId, actorId and requestId are required.');
   const bodyHash = hashPayload({ actorId, payload });
   const requestKey = reqSk(actorId, requestId);
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    meter.attempts = attempt;
     let rows;
     try {
       rows = await loadSession(db, sessionId);
@@ -196,6 +197,8 @@ export async function executeCommand({ db, sessionId, actorId, requestId, payloa
       // have happened). In all cases the right move is the same: read again. If our request record is now
       // there, we replay it; if someone else changed an item, the rules decide again on fresh data.
       if (why === 'fatal') throw error;
+      if (why === 'conflict' || why === 'duplicate') meter.conflicts += 1; // a real transaction conflict (as opposed to a network hiccup)
+      else meter.transient += 1;
       if (attempt === maxAttempts) {
         return refuse(409, 'CONFLICT_RETRY', 'Too many people changed this at once. Please try again.');
       }
@@ -208,4 +211,13 @@ export async function executeCommand({ db, sessionId, actorId, requestId, payloa
 // Short, growing, randomised pauses so competing writers do not retry in lock-step.
 function backoff(attempt) {
   return Math.round(10 * 2 ** attempt * (0.5 + Math.random()));
+}
+
+// The public entry point. Besides the answer it reports how hard the database made us work, so the API can
+// log it: `attempts` (1 = saved first time), `conflicts` (version or duplicate collisions we had to retry)
+// and `transient` (network or throttling errors we had to retry). Nothing here is part of the business answer.
+export async function executeCommand(args) {
+  const meter = { attempts: 0, conflicts: 0, transient: 0 };
+  const result = await executeInner(meter, args);
+  return { ...result, attempts: meter.attempts, conflicts: meter.conflicts, transient: meter.transient };
 }

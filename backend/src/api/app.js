@@ -87,6 +87,8 @@ export function createApp({ db, now = () => Date.now(), random = randomBytes, da
         nowSeconds,
         ...(sleep ? { sleep } : {}),
       });
+      // One log line per change: how it ended and how much database contention it met. No tokens, no payload.
+      console.log(JSON.stringify({ evt: 'write', route: route.name, role: session.role, status: result.ok ? 200 : result.status, code: result.ok ? null : result.code, replayed: Boolean(result.replayed), attempts: result.attempts, conflicts: result.conflicts, transient: result.transient }));
       if (!result.ok) return fromRefusal(result);
       return success(route.name === 'claim' ? 201 : 200, {
         replayed: result.replayed,
