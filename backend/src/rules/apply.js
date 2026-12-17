@@ -2,9 +2,21 @@ import { refuse } from './model.js';
 import { intake } from './intake.js';
 import { claim, release } from './claim.js';
 import { report } from './handover.js';
+import { changeNeed, acknowledge } from './need.js';
+import { redirect } from './redirect.js';
+import { close } from './close.js';
 import { checkInvariants } from './invariants.js';
 
-const RULES = { INTAKE: intake, CLAIM: claim, RELEASE: release, REPORT: report };
+const RULES = {
+  INTAKE: intake,
+  CLAIM: claim,
+  RELEASE: release,
+  REPORT: report,
+  CHANGE_NEED: changeNeed,
+  ACK: acknowledge,
+  REDIRECT: redirect,
+  CLOSE: close,
+};
 
 // The single entry point: apply(state, command) -> { ok: true, state, touched, [response], [flags] }
 // or { ok: false, status, code, message }.

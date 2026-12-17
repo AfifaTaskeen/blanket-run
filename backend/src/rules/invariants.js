@@ -1,4 +1,4 @@
-import { stockKey, RUN_STATES } from './model.js';
+import { stockKey, RUN_STATES, COLLECTION } from './model.js';
 
 const isWhole = (n) => Number.isInteger(n);
 const isNonNegativeWhole = (n) => Number.isInteger(n) && n >= 0;
@@ -38,6 +38,17 @@ export function checkInvariants(state) {
       problems.push(
         `run ${id}: claimed ${r.claimed} != reserved ${r.reserved} + carried ${r.carried} + delivered ${r.delivered} + returned ${r.returned} + released ${r.released}`
       );
+    }
+    // Instructions: versions are whole numbers, a volunteer cannot have acknowledged a future version, and the
+    // run is heading to a real shelter request or back to its collection point.
+    if (!Number.isInteger(r.instructionVersion) || r.instructionVersion < 1) {
+      problems.push(`run ${id}: instructionVersion is ${r.instructionVersion} (must be a whole number from 1)`);
+    }
+    if (!Number.isInteger(r.ackedVersion) || r.ackedVersion < 0 || r.ackedVersion > r.instructionVersion) {
+      problems.push(`run ${id}: ackedVersion ${r.ackedVersion} is not between 0 and instructionVersion ${r.instructionVersion}`);
+    }
+    if (r.destination !== COLLECTION && !state.needs[r.destination]) {
+      problems.push(`run ${id}: destination "${r.destination}" is neither a shelter request nor ${COLLECTION}`);
     }
     // 6: a finished run holds nothing and has no open handover.
     if (r.state === RUN_STATES.CLOSED || r.state === RUN_STATES.CANCELLED) {

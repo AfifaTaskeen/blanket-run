@@ -56,6 +56,11 @@ export const claimCmd = (runId, volunteerId, needId, sourcePointId, qty) => ({
 });
 export const releaseCmd = (runId, qty) => ({ type: 'RELEASE', runId, qty });
 
+export const changeNeedCmd = (needId, requested, expectedVersion) => ({ type: 'CHANGE_NEED', needId, requested, expectedVersion });
+export const ackCmd = (runId, instructionVersion) => ({ type: 'ACK', runId, instructionVersion });
+export const redirectCmd = (runId, destination, expectedVersion) => ({ type: 'REDIRECT', runId, destination, expectedVersion });
+export const closeCmd = (runId) => ({ type: 'CLOSE', runId });
+
 // A handover report. `side` is 'giver' or 'receiver' (the API layer will work that out from the caller's token).
 export const reportCmd = (runId, handoverNo, handoverType, side, qty, extra = {}) => ({
   type: 'REPORT',

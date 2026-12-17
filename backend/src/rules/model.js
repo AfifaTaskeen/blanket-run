@@ -41,6 +41,8 @@ export function refuse(status, code, message) {
   return { ok: false, status, code, message };
 }
 
+export const isActiveRun = (run) => run.state === RUN_STATES.CLAIMED || run.state === RUN_STATES.CARRYING;
+
 export const isId = (value) => typeof value === 'string' && value.length > 0 && value.length <= 100;
 export const isItemType = (value) => ITEM_TYPES.includes(value);
 export const isValidQty = (value) => Number.isInteger(value) && value > 0 && value <= MAX_QTY;
@@ -87,6 +89,12 @@ export function beginChange(state) {
         item.version += 1;
         touched.set(key, item.version);
       }
+    },
+    // A run's instructions changed (its request changed, or it was redirected). Reports made from the old
+    // version become "stale" and the volunteer has to say "Got it" again.
+    raiseInstruction(runId) {
+      draft.runs[runId].instructionVersion += 1;
+      this.touch('runs', runId);
     },
     create(collection, id, item) {
       draft[collection][id] = { ...item, version: 1 };
