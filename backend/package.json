@@ -1,0 +1,16 @@
+{
+  "name": "blanket-run-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Blanket Run backend: pure rules, DynamoDB store, Lambda API",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}

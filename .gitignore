@@ -1,0 +1,32 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+build/
+coverage/
+.aws-sam/
+
+# secrets and environment
+.env
+.env.*
+*.pem
+*.key
+credentials*
+samconfig.local.toml
+
+# logs and OS/editor files
+*.log
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+
+# local-only project memory files (kept on disk, not tracked)
+/CLAUDE.md
+/PROJECT_CONTEXT.md
+/PROGRESS.md
+/DECISIONS.md
+
+# local Claude Code settings
+.claude/settings.local.json
