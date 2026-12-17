@@ -1,7 +1,7 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand } from '@aws-sdk/lib-dynamodb';
 
-// The AWS SDK v3 is already included in the Lambda Node runtime, so it is not in package.json.
+// The AWS SDK v3 is pinned in package.json and bundled with the function (see Chunk 2A).
 // Created outside the handler so warm invocations reuse the connection.
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 

@@ -106,8 +106,9 @@ const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 //   requestId  the client's idempotency key for this action
 //   payload    exactly what the client sent (hashed to detect "same id, different request")
 //   command    what the rules run (may add server-derived fields such as `side`, `runId`, `at`)
+//   authorize  optional (state) => refusal | null, the API's ownership check
 // Returns { ok: true, response, flags, replayed } or { ok: false, status, code, message, [replayed] }.
-export async function executeCommand({ db, sessionId, actorId, requestId, payload, command, sleep = defaultSleep, maxAttempts = MAX_ATTEMPTS, nowSeconds = Math.floor(Date.now() / 1000) }) {
+export async function executeCommand({ db, sessionId, actorId, requestId, payload, command, sleep = defaultSleep, maxAttempts = MAX_ATTEMPTS, nowSeconds = Math.floor(Date.now() / 1000), authorize = null }) {
   if (!sessionId || !actorId || !requestId) return refuse(400, 'BAD_INPUT', 'sessionId, actorId and requestId are required.');
   const bodyHash = hashPayload({ actorId, payload });
   const requestKey = reqSk(actorId, requestId);
@@ -123,6 +124,9 @@ export async function executeCommand({ db, sessionId, actorId, requestId, payloa
       continue;
     }
 
+    const loaded = stateFromItems(rows);
+    if (!loaded.state || loaded.expiresAt <= nowSeconds) return refuse(404, 'NOT_FOUND', 'Unknown or expired session.');
+
     // 1. Have we seen this request id before (from this actor, in this session)?
     const previous = rows.find((r) => r.SK === requestKey);
     if (previous) {
@@ -132,9 +136,6 @@ export async function executeCommand({ db, sessionId, actorId, requestId, payloa
       return { ...previous.result, replayed: true };
     }
 
-    const loaded = stateFromItems(rows);
-    if (!loaded.state || loaded.expiresAt <= nowSeconds) return refuse(404, 'NOT_FOUND', 'Unknown or expired session.');
-
     // 2. Never decide on a state that breaks the rules' own invariants. Reading a session takes several
     // pages and a query is not one snapshot, so a write landing in between can give us a MIXED view (for
     // example the new stock but the old request). That view fails the invariants: read again.
@@ -143,6 +144,14 @@ export async function executeCommand({ db, sessionId, actorId, requestId, payloa
       if (attempt === maxAttempts) return refuse(503, 'STATE_INCONSISTENT', 'The session data could not be read consistently. Try again.');
       await sleep(backoff(attempt));
       continue;
+    }
+
+    // 2b. Is this caller allowed to do this to THESE items? (The API supplies the check; it looks at who owns
+    // the run or request. Ownership never changes, so checking it on this read is safe.) A "not allowed"
+    // answer is returned at once and is NOT remembered: it is about the caller, not about the data.
+    if (authorize) {
+      const denied = authorize(loaded.state);
+      if (denied) return denied;
     }
 
     // 3. Decide, on a private copy.

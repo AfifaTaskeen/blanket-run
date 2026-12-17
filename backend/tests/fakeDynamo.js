@@ -46,8 +46,9 @@ export function createFakeDynamo(tableName = 'fake-table') {
       if (TransactItems.length > 100) throw namedError('ValidationException', 'Member must have length less than or equal to 100');
 
       const keys = TransactItems.map((t) => {
-        const part = t.Put ?? t.ConditionCheck;
-        const key = t.Put ? { PK: t.Put.Item.PK, SK: t.Put.Item.SK } : t.ConditionCheck.Key;
+        const part = t.Put ?? t.ConditionCheck ?? t.Update;
+        if (!part) throw namedError('ValidationException', 'test fake: unsupported transact item');
+        const key = t.Put ? { PK: t.Put.Item.PK, SK: t.Put.Item.SK } : part.Key;
         return { part, key };
       });
       const seen = new Set();
@@ -66,7 +67,10 @@ export function createFakeDynamo(tableName = 'fake-table') {
         error.CancellationReasons = reasons;
         throw error;
       }
-      for (const t of TransactItems) if (t.Put) table.set(id(t.Put.Item.PK, t.Put.Item.SK), clone(t.Put.Item));
+      for (const t of TransactItems) {
+        if (t.Put) table.set(id(t.Put.Item.PK, t.Put.Item.SK), clone(t.Put.Item));
+        if (t.Update) applyUpdate(table, t.Update, id);
+      }
 
       if (fake.loseResponses > 0) {
         fake.loseResponses -= 1;
@@ -89,8 +93,12 @@ export function createFakeDynamo(tableName = 'fake-table') {
 function conditionHolds(part, current) {
   const expr = part.ConditionExpression;
   const values = part.ExpressionAttributeValues ?? {};
-  if (expr === 'attribute_not_exists(PK)') return current === undefined;
   const names = part.ExpressionAttributeNames ?? {};
+  if (expr === 'attribute_not_exists(PK)') return current === undefined;
+  if (expr === 'attribute_not_exists(#n) OR #n < :max') {
+    if (names['#n'] !== 'n') throw namedError('ValidationException', 'test fake: #n must map to n');
+    return current === undefined || current.n === undefined || current.n < values[':max'];
+  }
   if ((expr === '#version = :old' || expr === '#version = :v') && names['#version'] !== 'version') throw namedError('ValidationException', 'test fake: #version must map to version');
   if (expr === '#version = :old') return current !== undefined && current.version === values[':old'];
   if (expr === '#version = :v') return current !== undefined && current.version === values[':v'];
@@ -101,4 +109,16 @@ function namedError(name, message) {
   const error = new Error(message);
   error.name = name;
   return error;
+}
+
+// Only the one update shape the session counter uses: SET #e = :exp ADD #n :one
+function applyUpdate(table, update, id) {
+  if (update.UpdateExpression !== 'SET #e = :exp ADD #n :one') {
+    throw namedError('ValidationException', `test fake: unsupported update "${update.UpdateExpression}"`);
+  }
+  const key = id(update.Key.PK, update.Key.SK);
+  const item = table.get(key) ?? { PK: update.Key.PK, SK: update.Key.SK };
+  item.n = (item.n ?? 0) + update.ExpressionAttributeValues[':one'];
+  item.expiresAt = update.ExpressionAttributeValues[':exp'];
+  table.set(key, item);
 }

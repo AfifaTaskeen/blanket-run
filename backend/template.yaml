@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: Blanket Run - Chunk 1B skeleton (HTTP API -> Lambda -> DynamoDB). Health check only.
+Description: Blanket Run - HTTP API -> Lambda -> DynamoDB (health check and the demo API).
 
 Parameters:
   AllowedOrigins:
@@ -66,6 +66,61 @@ Resources:
             Path: /health
             Method: GET
 
+  # The demo API: one function that routes by path (src/api/app.js). Only the routes below reach it.
+  ApiFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/blanket-run-api
+      RetentionInDays: 7
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: ApiFunctionLogGroup
+    Properties:
+      FunctionName: blanket-run-api
+      CodeUri: ./
+      Handler: src/api/handler.handler
+      Runtime: nodejs24.x
+      Architectures: [arm64]
+      MemorySize: 256
+      Timeout: 10
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref Table
+          SESSION_DAILY_CAP: '300'
+      Role: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${LambdaRoleName}
+      Events:
+        CreateSession:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: /sessions, Method: POST }
+        State:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: /state, Method: GET }
+        Intake:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: /intake, Method: POST }
+        ChangeNeed:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: '/needs/{id}', Method: PATCH }
+        Claim:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: /runs, Method: POST }
+        Ack:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: '/runs/{id}/ack', Method: POST }
+        Report:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: '/runs/{id}/handovers/{no}/report', Method: PUT }
+        Release:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: '/runs/{id}/release', Method: POST }
+        Redirect:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: '/runs/{id}/redirect', Method: POST }
+        Close:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: '/runs/{id}/close', Method: POST }
+
   HttpApi:
     Type: AWS::Serverless::HttpApi
     Properties:
@@ -78,6 +133,12 @@ Resources:
       DefaultRouteSettings:
         ThrottlingBurstLimit: 20
         ThrottlingRateLimit: 10
+      # Starting a demo is the one public, unauthenticated write: throttle it harder. (A per-day cap is also
+      # enforced in code.) These limits are for the whole API, not per person.
+      RouteSettings:
+        'POST /sessions':
+          ThrottlingBurstLimit: 3
+          ThrottlingRateLimit: 1
 
 Outputs:
   ApiUrl:
