@@ -20,13 +20,18 @@ export const RUN_STATES = Object.freeze({
   CANCELLED: 'CANCELLED',
 });
 
+export const HANDOVER_TYPES = Object.freeze(['PICKUP', 'DELIVERY', 'RETURN']);
+export const HANDOVER_STATUS = Object.freeze({ WAITING: 'WAITING', DISPUTED: 'DISPUTED', CONFIRMED: 'CONFIRMED' });
+
 export const stockKey = (pointId, itemType) => `${pointId}#${itemType}`;
+export const handoverKey = (runId, no) => `${runId}#${no}`;
 
 // Sort keys exactly as they will appear in DynamoDB (Chunk 2A).
 export const sortKey = {
   stock: (id) => `STOCK#${id}`,
   needs: (id) => `NEED#${id}`,
   runs: (id) => `RUN#${id}`,
+  handovers: (id) => `HANDOVER#${id}`, // id is "<runId>#<no>"
 };
 
 export const itemLabel = (itemType) => `${itemType.toLowerCase()}s`;

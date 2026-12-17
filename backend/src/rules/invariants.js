@@ -56,6 +56,53 @@ export function checkInvariants(state) {
     }
   }
 
+  // Handover bookkeeping (supports 6, and a seventh check below):
+  //  - at most one open (WAITING/DISPUTED) handover per run, and it is exactly the run's openHandoverNo;
+  //  - WAITING has one report, DISPUTED has two, CONFIRMED has two equal reports matching confirmedQty;
+  //  - handover numbers run 1..n with no gaps, and the run's nextHandoverNo is n + 1.
+  const handoversByRun = {};
+  for (const [id, h] of Object.entries(state.handovers ?? {})) {
+    const run = state.runs[h.runId];
+    if (!run) {
+      problems.push(`handover ${id} belongs to run ${h.runId}, which does not exist`);
+      continue;
+    }
+    (handoversByRun[h.runId] ??= []).push(h);
+
+    const reports = [h.giverReport, h.receiverReport].filter(Boolean).length;
+    if (h.status === 'WAITING' && reports !== 1) problems.push(`handover ${id} is WAITING but has ${reports} reports`);
+    if (h.status === 'DISPUTED' && reports !== 2) problems.push(`handover ${id} is DISPUTED but has ${reports} reports`);
+    if (h.status === 'CONFIRMED') {
+      const g = h.giverReport?.qty;
+      const r = h.receiverReport?.qty;
+      if (g === undefined || g !== r || g !== h.confirmedQty) {
+        problems.push(`handover ${id} is CONFIRMED but the counts are ${g}, ${r} and confirmedQty ${h.confirmedQty}`);
+      }
+    }
+  }
+  for (const [id, r] of Object.entries(state.runs)) {
+    const list = handoversByRun[id] ?? [];
+    const openOnes = list.filter((h) => h.status !== 'CONFIRMED');
+    if (openOnes.length > 1) problems.push(`run ${id} has ${openOnes.length} open handovers (only one is allowed)`);
+    const openNo = openOnes[0]?.no ?? null;
+    if (r.openHandoverNo !== openNo) problems.push(`run ${id}: openHandoverNo is ${r.openHandoverNo} but the open handover is ${openNo}`);
+    const numbers = list.map((h) => h.no).sort((a, b) => a - b);
+    if (numbers.some((n, i) => n !== i + 1)) problems.push(`run ${id}: handover numbers ${numbers.join(',')} have a gap`);
+    if (r.nextHandoverNo !== list.length + 1) problems.push(`run ${id}: nextHandoverNo is ${r.nextHandoverNo} but ${list.length} handovers exist`);
+
+    // 7 (extra check): the run's buckets are explained by its CONFIRMED handovers, so stock can only have moved
+    // through a confirmed handover. carried = picked up - delivered - returned.
+    const total = (type) => list.filter((h) => h.status === 'CONFIRMED' && h.type === type).reduce((sum, h) => sum + h.confirmedQty, 0);
+    const pickedUp = total('PICKUP');
+    const delivered = total('DELIVERY');
+    const returned = total('RETURN');
+    if (r.delivered !== delivered) problems.push(`run ${id}: delivered is ${r.delivered} but confirmed deliveries add up to ${delivered}`);
+    if (r.returned !== returned) problems.push(`run ${id}: returned is ${r.returned} but confirmed returns add up to ${returned}`);
+    if (r.carried !== pickedUp - delivered - returned) {
+      problems.push(`run ${id}: carried is ${r.carried} but pickups ${pickedUp} - deliveries ${delivered} - returns ${returned} = ${pickedUp - delivered - returned}`);
+    }
+  }
+
   // 3: stock reserved / carried / delivered equal the sums across runs.
   for (const key of new Set([...Object.keys(state.stock), ...Object.keys(runTotals)])) {
     const s = state.stock[key];

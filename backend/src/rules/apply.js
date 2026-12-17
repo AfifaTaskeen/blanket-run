@@ -1,11 +1,13 @@
 import { refuse } from './model.js';
 import { intake } from './intake.js';
 import { claim, release } from './claim.js';
+import { report } from './handover.js';
 import { checkInvariants } from './invariants.js';
 
-const RULES = { INTAKE: intake, CLAIM: claim, RELEASE: release };
+const RULES = { INTAKE: intake, CLAIM: claim, RELEASE: release, REPORT: report };
 
-// The single entry point: apply(state, command) -> { ok: true, state, touched } or { ok: false, status, code, message }.
+// The single entry point: apply(state, command) -> { ok: true, state, touched, [response], [flags] }
+// or { ok: false, status, code, message }.
 // It never changes `state`. After every accepted command it re-checks all invariants; a violation means a bug
 // in the rules, so it throws and nothing gets saved.
 export function apply(state, command) {

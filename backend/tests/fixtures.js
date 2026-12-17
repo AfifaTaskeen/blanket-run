@@ -55,3 +55,22 @@ export const claimCmd = (runId, volunteerId, needId, sourcePointId, qty) => ({
   qty,
 });
 export const releaseCmd = (runId, qty) => ({ type: 'RELEASE', runId, qty });
+
+// A handover report. `side` is 'giver' or 'receiver' (the API layer will work that out from the caller's token).
+export const reportCmd = (runId, handoverNo, handoverType, side, qty, extra = {}) => ({
+  type: 'REPORT',
+  runId,
+  handoverNo,
+  handoverType,
+  side,
+  qty,
+  seenVersion: 1,
+  at: 'T',
+  ...extra,
+});
+
+// Both sides report the same count, so the handover confirms.
+export const bothReport = (runId, no, handoverType, qty, extra = {}) => [
+  reportCmd(runId, no, handoverType, 'giver', qty, extra),
+  reportCmd(runId, no, handoverType, 'receiver', qty, extra),
+];
