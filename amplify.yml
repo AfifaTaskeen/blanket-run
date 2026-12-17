@@ -5,6 +5,10 @@ applications:
       phases:
         preBuild:
           commands:
+            # Vite 8 needs Node >= 20.19; use the same major version as local development.
+            - nvm install 24
+            - nvm use 24
+            - node --version
             - npm ci
         build:
           commands:
