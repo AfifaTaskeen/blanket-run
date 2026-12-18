@@ -14,7 +14,7 @@ Send `Authorization: Bearer <token>` on everything except `POST /sessions`. Ever
 
 | Method and path | Who | Body | Notes |
 |---|---|---|---|
-| `POST /sessions` | anyone | none | 201 with `links: [{role, subject, label, token}]`, shown once. Limited per day. |
+| `POST /sessions` | anyone | none | 201 with `sessionId`, `expiresAt` (ISO date-time) and `links: [{role, subject, label, token}]`, shown once. Limited per day. |
 | `GET /state` | any role | | A view filtered by role. Poll it. |
 | `POST /intake` | coordinator | `pointId, itemType, qty` | Log donated items. |
 | `PATCH /needs/{id}` | the shelter that owns it | `requested, expectedVersion` | 409 `STALE_VERSION` if the request changed since you loaded it. |

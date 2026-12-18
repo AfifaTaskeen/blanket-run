@@ -1,0 +1,49 @@
+/* Daylight Ledger: design tokens.
+   A light, calm palette for operational work. Colour carries meaning and is never used decoratively:
+     blue   = normal actions and things in progress
+     amber  = an exception someone must act on (a changed plan, surplus stock)
+     green  = confirmed, reconciled
+     red    = a dispute or a genuine error
+   The brief's soft blue #4A78B5 is only 4.52:1 with white text, so BUTTONS AND TEXT use the deeper #2F5F9E (6.5:1);
+   #4A78B5 is kept for graphics (bar segments, illustration).
+   Measured contrast: ink on ice 14.3, ink-2 7.2, muted 5.1 on ice and 5.4 on white, blue-deep on ice 6.1 and on powder 5.2,
+   white on blue-deep 6.5, ink on amber 8.7, amber-ink on amber-soft 6.1, green text on white 6.4, white on green 5.0, red on white 6.5. */
+:root {
+  --frost: #f5f8fc;
+  --frost-2: #eaf1f9;
+  --surface: #ffffff;
+  --ink: #17263a;
+  --ink-2: #43556b;
+  --steel: #5b6c80;
+  --line: #d3deea;
+  --line-strong: #9fb2c6;
+
+  --blue-deep: #2f5f9e;
+  --blue-deep-hover: #264e84;
+  --blue: #4a78b5;
+  --blue-soft: #dce8f5;
+
+  --amber: #e8bd65;
+  --amber-soft: #fbefd0;
+  --amber-ink: #7a5200;
+  --go: #2f7d63;
+  --go-text: #1f6b52;
+  --go-soft: #ddf0e8;
+  --block: #b3261e;
+  --block-soft: #fbe4e1;
+  --block-ink: #8a1c16;
+
+  --font-display: 'Archivo', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
+  --font-body: 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2rem;
+  --s7: 3rem;
+  --s8: 5rem;
+  --radius: 8px;
+  --tap: 2.75rem;
+}
