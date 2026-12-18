@@ -1,6 +1,7 @@
 import { refuse } from '../rules/model.js';
 import { deterministicRunId } from '../store/keys.js';
 import { ROLES } from './auth.js';
+import { SIDE } from './views.js';
 
 // Each write route says: who may call it, what the body must look like, which rule command it becomes, and
 // how ownership is checked. The caller's identity ALWAYS comes from the token, never from the body.
@@ -8,14 +9,8 @@ import { ROLES } from './auth.js';
 const forbidden = (message) => refuse(403, 'FORBIDDEN', message);
 const notFound = (what, id) => refuse(404, 'NOT_FOUND', `Unknown ${what} "${id}".`);
 
-// Which side of a handover is this role, and are they allowed to report this kind at all?
-//   PICKUP:   coordinator gives, volunteer receives     DELIVERY: volunteer gives, shelter receives
-//   RETURN:   volunteer gives, coordinator receives
-const SIDE = {
-  PICKUP: { [ROLES.COORDINATOR]: 'giver', [ROLES.VOLUNTEER]: 'receiver' },
-  DELIVERY: { [ROLES.VOLUNTEER]: 'giver', [ROLES.SHELTER]: 'receiver' },
-  RETURN: { [ROLES.VOLUNTEER]: 'giver', [ROLES.COORDINATOR]: 'receiver' },
-};
+// Which side of a handover a role is (and so whether it may report that kind at all) lives in views.js,
+// next to the code that hides the other side's count.
 
 const ownsRun = (session, run) => session.role !== ROLES.VOLUNTEER || run.volunteerId === session.subject;
 

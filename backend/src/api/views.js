@@ -18,6 +18,35 @@ const runView = (state, run) => ({
 
 const stockView = (state, stock) => ({ ...stock, pointName: state.meta.points[stock.pointId]?.name ?? stock.pointId });
 
+// Which side of a handover each role is (also used by the report route).
+//   PICKUP:   coordinator gives, volunteer receives     DELIVERY: volunteer gives, shelter receives
+//   RETURN:   volunteer gives, coordinator receives
+// A role that is not in a handover's table (the coordinator on a DELIVERY) is a bystander.
+export const SIDE = {
+  PICKUP: { [ROLES.COORDINATOR]: 'giver', [ROLES.VOLUNTEER]: 'receiver' },
+  DELIVERY: { [ROLES.VOLUNTEER]: 'giver', [ROLES.SHELTER]: 'receiver' },
+  RETURN: { [ROLES.VOLUNTEER]: 'giver', [ROLES.COORDINATOR]: 'receiver' },
+};
+
+// Independent counts: while a handover is WAITING (only one count exists), that count is visible to its
+// author alone. Everyone else, including a bystander coordinator, learns only THAT a side has reported.
+// The number, its time and any superseded earlier counts stay hidden. Once both sides have reported
+// (DISPUTED or CONFIRMED) both counts are visible so a dispute can be settled.
+// A hidden report keeps its place as an object (truthy) with qty null, so "has this side reported?" still works.
+const HIDDEN_REPORT = Object.freeze({ qty: null, hidden: true });
+
+export function handoverView(handover, role) {
+  if (handover.status !== 'WAITING') return handover;
+  const viewerSide = SIDE[handover.type]?.[role] ?? null;
+  const hide = (report, side) => (report && side !== viewerSide ? HIDDEN_REPORT : report);
+  return {
+    ...handover,
+    giverReport: hide(handover.giverReport, 'giver'),
+    receiverReport: hide(handover.receiverReport, 'receiver'),
+    history: (handover.history ?? []).filter((entry) => entry.side === viewerSide),
+  };
+}
+
 export function viewFor(session, state, nowSeconds) {
   const { role, subject } = session;
   const needs = Object.values(state.needs);
@@ -63,6 +92,6 @@ export function viewFor(session, state, nowSeconds) {
     stock: visibleStock.map((s) => stockView(state, s)),
     needs: visibleNeeds.map((n) => needView(state, n)),
     runs: visibleRuns.map((r) => runView(state, r)),
-    handovers: visibleHandovers,
+    handovers: visibleHandovers.map((h) => handoverView(h, role)),
   };
 }

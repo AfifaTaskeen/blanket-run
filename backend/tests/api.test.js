@@ -202,7 +202,7 @@ describe('roles and ownership are enforced on the server', () => {
     expect(res).toMatchObject({ status: 400, json: { error: { code: 'BAD_INPUT' } } });
     // the volunteer's own report is recorded as the RECEIVER's count of a pickup
     await write('PUT', `/runs/${runId}/handovers/1/report`, demo.t['volunteer:V1'], { handoverType: 'PICKUP', qty: 10, seenVersion: 1 });
-    const h = (await stateAs(demo.t.coordinator)).handovers[0];
+    const h = (await stateAs(demo.t['volunteer:V1'])).handovers[0]; // read as the author: a lone count is private
     expect(h.receiverReport.qty).toBe(10);
     expect(h.giverReport).toBeNull();
   });
@@ -358,7 +358,7 @@ describe('idempotency through the API', () => {
     const late = await rep('DELIVERY', v, 2, 10, { needId: 'N1', reportedAt: new Date(clock.ms - 60_000).toISOString() }); // seenVersion 1, now 2
     expect(late.status).toBe(200);
     expect(late.json.response).toMatchObject({ status: 'WAITING', staleInstruction: true, currentVersion: 2 });
-    const h = (await stateAs(demo.t.coordinator)).handovers.find((x) => x.no === 2);
+    const h = (await stateAs(v)).handovers.find((x) => x.no === 2); // the author's own view
     expect(h.giverReport).toMatchObject({ qty: 10, stale: true, at: new Date(clock.ms - 60_000).toISOString() });
   });
 
@@ -366,7 +366,7 @@ describe('idempotency through the API', () => {
     const v = demo.t['volunteer:V1'];
     const runId = (await write('POST', '/runs', v, good)).json.runId;
     await write('PUT', `/runs/${runId}/handovers/1/report`, v, { handoverType: 'PICKUP', qty: 5, seenVersion: 1, reportedAt: '2099-01-01T00:00:00Z' });
-    const h = (await stateAs(demo.t.coordinator)).handovers[0];
+    const h = (await stateAs(v)).handovers[0];
     expect(h.receiverReport.at).toBe(new Date(clock.ms).toISOString());
   });
 });
