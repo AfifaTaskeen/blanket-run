@@ -959,3 +959,26 @@ The full recovery was driven through the API (claim 20, pickup 20/20, shelter lo
 
 ### Not done or not verified
 Real phone, other browsers, screen reader, spreadsheet-program opening of the CSV, sustained load, real 24-hour expiry and TTL deletion, the GitHub Actions run with the updated action versions. The Bedrock check was read-only and inconclusive: this user has no Bedrock list or get permission, so model availability in this account is unknown (see the private proposal; nothing was invoked).
+
+## 2026-12-19 (night): Bedrock limitation, coordinator supply table, final regression
+
+### Amazon Bedrock: not available to this project
+- Read-only check from the CLI with the developer profile: `ListFoundationModels`, `ListInferenceProfiles`, `GetFoundationModel` and `ListAsyncInvokes` returned AccessDenied for that user (least privilege, left unchanged). Model availability in the deployment region could therefore not be listed.
+- Manual test by the project owner: Amazon Nova Micro, run from the Bedrock workbench in N. Virginia with in-region inference, failed with "Error 400: Operation not allowed".
+- Conclusion: a generative coordinator assistant was **not built**, and no AI feature is claimed. The account was not upgraded, no IAM was changed, no AWS resource was created and no external AI API was used. The redistribution advice stays a transparent rule, and the coordinator's attention list is deterministic.
+
+### Coordinator supply table (frontend only; no backend, AWS or dependency change)
+- Assessment: a separate "insight panel" would have repeated the existing "Needs your attention" list, which already states, per delivery, what happened (chip: counts differ, plan changed, surplus, ready to close), the next action and the redistribution hint. What the coordinator could not see in one place was the quantity carried and the surplus. So the supply table gained two columns, **With volunteers** and **Surplus to place**, computed by `frontend/src/lib/insight.js` from live state with the existing `placementFor` rule. "Surplus to place" is counted only when the wanted part has been delivered and the rest needs a decision, and it is amber when above zero.
+- Unit tests (`insight.test.js`, 5, real backend rules in memory): start of the story (0 carried, 0 surplus); after the recount (12 carried, 12 surplus); after the redirect (12 carried, 0 surplus); after closing (0, 0); a shelter that lowered its request below what is on the way counts as 0 open need, never negative. Mutation check: 4 deliberate breaks; 3 were caught at once. The fourth (not skipping closed runs) is not observable, because a closed run always carries 0, so it is only a defensive guard. A fifth break (negative need) first survived, so I added an exact-value assertion, and it is now caught.
+- Browser check on the real API (local dev server, fresh fictional demo): start Blankets 65|35|0|0|0; after Asha delivered 8 of 20 with the request lowered to 8, the table showed 45 in stock, 15 needed, 12 on the road, 12 with volunteers, 12 surplus, and the surplus cell was highlighted. A 390 px-wide page did not overflow (the table scrolls inside its own wrapper). No console errors. One check of mine failed on letter case ("With volunteers" is displayed in capitals); the numbers prove both columns render.
+- Not tested: the table on a real phone; a delivery returning items (return handover) through the UI for this table.
+
+### Final regression
+| Check | Result |
+|---|---|
+| Backend tests | 260 of 260 pass |
+| Frontend tests | 159 of 159 pass |
+| Production build (WSL) | succeeds, about 356 kB JavaScript |
+| `sam validate --lint` | valid (unchanged since the last run; no backend change tonight) |
+| Secrets scan, tracked and new files and history | no matches (see below for the exact run) |
+| Staged files | none |

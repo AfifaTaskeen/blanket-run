@@ -1,25 +1,21 @@
 import Icon from '../components/Icon.jsx';
 import { IntakeForm } from '../components/Actions.jsx';
 import { Empty } from '../components/ui.jsx';
+import { supplyRows } from '../lib/insight.js';
 import { itemWord, needsAttention } from '../lib/runs.js';
 import { placementFor, recommend, suggestionLine } from '../lib/redistribute.js';
 import { PageHead, RunRow, cap, href, useWorld } from './common.jsx';
 import RunDetail from './RunDetail.jsx';
 
-function SupplyDemand({ data }) {
-  const rows = ['BLANKET', 'JACKET'].map((type) => ({
-    type,
-    inStock: data.stock.filter((s) => s.itemType === type).reduce((n, s) => n + s.available, 0),
-    needed: data.needs.filter((n) => n.itemType === type).reduce((n, x) => n + Math.max(x.openNeed, 0), 0),
-    road: data.needs.filter((n) => n.itemType === type).reduce((n, x) => n + x.incoming, 0),
-  }));
+function SupplyDemand({ data, active }) {
+  const rows = supplyRows(data, active);
   return (
     <section className="block" aria-labelledby="sd-h">
       <h2 id="sd-h">Supply and demand</h2>
       <div className="tablewrap">
         <table className="data">
           <thead>
-            <tr><th scope="col">Item</th><th scope="col" className="num">In stock</th><th scope="col" className="num">Needed, not yet claimed</th><th scope="col" className="num">On the road</th></tr>
+            <tr><th scope="col">Item</th><th scope="col" className="num">In stock</th><th scope="col" className="num">Needed, not yet claimed</th><th scope="col" className="num">On the road</th><th scope="col" className="num">With volunteers</th><th scope="col" className="num">Surplus to place</th></tr>
           </thead>
           <tbody>
             {rows.map((r) => (
@@ -27,7 +23,9 @@ function SupplyDemand({ data }) {
                 <th scope="row">{cap(itemWord(r.type))}</th>
                 <td className="num bignum">{r.inStock}</td>
                 <td className="num bignum">{r.needed}</td>
-                <td className="num bignum">{r.road}</td>
+                <td className="num bignum">{r.onTheRoad}</td>
+                <td className="num bignum">{r.withVolunteers}</td>
+                <td className={`num bignum${r.surplusToPlace > 0 ? ' bignum--flag' : ''}`}>{r.surplusToPlace}</td>
               </tr>
             ))}
           </tbody>
@@ -67,7 +65,7 @@ function Overview() {
           <ul className="rows">{rest.map((i) => <RunRow key={i.run.id} item={i} to={href(link, `deliveries/${i.run.id}`)} />)}</ul>
         </section>
       )}
-      <SupplyDemand data={data} />
+      <SupplyDemand data={data} active={active} />
     </>
   );
 }

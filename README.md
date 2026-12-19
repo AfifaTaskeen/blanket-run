@@ -50,6 +50,7 @@ Features that exist and are tested:
 - Mid-route changes: a shelter can change a request while a volunteer is carrying items. The plan is versioned, the volunteer must acknowledge the change, and a report made against an old plan is flagged.
 - **Surplus handling:** items nobody wants stay with the volunteer, visibly. The coordinator can redirect them to another shelter or order a return.
 - **Explainable redistribution advice:** a ranked list of shelters that could take the surplus, with a plain reason for each and a schematic route. It is advice only; the coordinator approves, and the server re-checks everything at that moment.
+- **Supply table:** the coordinator's overview shows stock, open demand, items on the road, items volunteers are carrying and the surplus that needs a decision, all summed from live server state.
 - **Closing is refused** until the delivery balances, with the reason shown ("12 blankets still with Asha").
 - **Offline reporting:** a volunteer can count with no signal. The report is kept in the tab and sent exactly once when the connection returns.
 - **Accountability report:** a coordinator can download a CSV of any delivery (quantities, every handover, disputes and recounts, the final reconciliation).
@@ -189,7 +190,7 @@ Everything is in [TEST_REPORT.md](TEST_REPORT.md), including the failures. Headl
 | Evidence | Result |
 |---|---|
 | Backend unit and property tests (rules, store, API; in-memory DynamoDB fake) | 260 pass |
-| Frontend tests (retry client, outbox, ranking, report, guide) | 154 pass |
+| Frontend tests (retry client, outbox, ranking, report, supply table, guide) | 159 pass |
 | Property-based tests (fast-check) over random command sequences | Invariants hold; deliberate bugs were caught |
 | Real AWS, concurrent claims (up to about 10 writers at once) | Never more than allowed was reserved; no lost or created items; duplicates and a late retry created no second run |
 | Real AWS, hosted site in headless Edge | Guided demo, both journeys, disputes and recounts, offline replay, redistribution and return, all passing |
@@ -253,7 +254,7 @@ Read these before comparing this to a real product.
 - **Offline:** reports survive a reload in the same tab, not a closed tab; no offline page loading and no background sync.
 - **Scaling:** one DynamoDB partition per session, read whole on every command. Fine for a demo; a large organisation would need a different access pattern.
 - **Distances** are straight lines between invented coordinates.
-- **No generative AI** is used by the application.
+- **No generative AI** is used by the application. An Amazon Bedrock coordinator assistant was investigated and **not built**: a manual test of Amazon Nova Micro from the Bedrock workbench in N. Virginia failed with "400: Operation not allowed" on this account, and the developer user cannot list models in the deployment region. The account was not upgraded and no external AI service was substituted. The redistribution advice and the coordinator's attention list are deterministic rules.
 - **Not tested:** real phones, browsers other than Edge, screen readers, sustained load, real token expiry and TTL deletion.
 - It has been used only by the author and by automated tests. There are no users, partners or adoption.
 
@@ -261,7 +262,7 @@ Read these before comparing this to a real product.
 
 Not built, in rough order of value: real sign-in and organisation membership; configurable centres, shelters and stock;
 shelter-declared urgency in the ranking; an AI coordinator assistant that explains live state (read-only, validated against
-the server data, never changing stock); an offline queue that survives closing the tab; real geography and road distances;
+the server data, never changing stock; blocked for now by the Bedrock restriction above); an offline queue that survives closing the tab; real geography and road distances;
 splitting surplus across several destinations.
 
 ## AI development disclosure

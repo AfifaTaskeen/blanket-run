@@ -956,3 +956,8 @@
 .reportbox h2 { margin-bottom: 4px; }
 .reportbox .btn { margin-top: 8px; }
 .reportbox__status { min-height: 1.4em; margin-top: 8px; }
+
+/* A non-zero "surplus to place" is an action for the coordinator: amber, same as the delivery that needs a decision. */
+.bignum--flag {
+  color: var(--amber-ink, #8a5a00);
+}
