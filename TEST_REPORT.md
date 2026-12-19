@@ -21,7 +21,7 @@ release polish and final checks (the last sections).
 
 Known caveats that apply to the whole file: the Lambda concurrency in this account is about 10, so "100 claims" means 100
 requests in waves, not 100 simultaneous writers; real phones, other browsers, screen readers, sustained load, 24-hour token
-expiry and DynamoDB TTL deletion were not tested; `TEST_REPORT.md` was committed late, so its Git history is short.
+expiry and DynamoDB TTL deletion were not tested; `TEST_REPORT.md` was committed late, so its Git history is short. (Edge and Chrome, both headless, were used; Firefox, Safari and real phones were not.)
 
 ## 2026-12-17: Chunk 1A setup checks
 
@@ -982,3 +982,147 @@ Real phone, other browsers, screen reader, spreadsheet-program opening of the CS
 | `sam validate --lint` | valid (unchanged since the last run; no backend change tonight) |
 | Secrets scan, tracked and new files and history | no matches (see below for the exact run) |
 | Staged files | none |
+
+## 2026-12-19 (late night): independent audit of f96865c and security hardening
+
+### 1. Audit of the hosted site (commit f96865c, no code changed for this part)
+
+All real AWS, fictional data, scripted headless browsers. The hosted site served the same bundle as my local build of the commit.
+
+| Check | Result | Kind |
+|---|---|---|
+| Journey A (normal) and Journey B (the 20 to 8 to 12 recovery), clicks only | 39 of 39 | Edge, hosted site |
+| Guided demo (desktop, phone width, cut network, lost response, expired guide, restart) | 174 of 174 | Edge, hosted site |
+| 8 competing claims from two volunteers | 1 accepted, 7 refused `NEED_TOO_LOW`, one run created | live API |
+| 6 parallel sends with one Idempotency-Key | 1 accepted, 5 replayed, one run | live API |
+| Offline outbox: disconnect, reload, stale plan, permanent refusal, lost responses, wrong-session entries, expired session | 43 of 43 and 49 of 49 | Edge, hosted site |
+| Every workspace screen, desktop and 390 px: contrast, control names, overflow, touch targets (mobile), console | 49 of 49, 0 console problems | Chrome 159, hosted site |
+| CORS: Amplify and localhost allowed; an unknown origin gets no allow header, also on preflight | as expected | live API |
+| Secrets scan of the current tree and all Git history | no matches | scan |
+| Tests at HEAD | backend 260, frontend 159, `sam validate --lint` valid | re-run |
+
+### 2. Finding SF-1: an unrelated shelter could open another shelter's delivery handover
+
+Reproduced against the live API on a fresh fictional session: Shelter B reported a delivery count on Shelter A's run using its
+own request (200); Asha's genuine delivery report was then refused with 409 `HANDOVER_MISMATCH`. Description, impact and status:
+[docs/SECURITY.md](docs/SECURITY.md#sf-1-an-unrelated-shelter-could-open-a-delivery-handover-on-another-shelters-run-found-19-december).
+
+**Reproduced before the fix, locally.** I wrote the regression tests first and ran them against the unfixed code: 8 of the
+first 14 failed (200 where 403 was expected; the legitimate delivery blocked with 409), 6 passed (the workflows that already
+worked). One of my own tests turned out to test an impossible interleaving (a refused request never reaches the database
+write), so I replaced it with two: a real race, and a check that a refused request makes no write. That is the 15 below.
+
+**After the fix:** `backend/tests/shelter-authz.test.js`, 15 of 15 pass. They cover another shelter opening a handover; another
+shelter reporting on an existing handover (own and forged `needId`); the legitimate destination shelter; a volunteer handing
+items to another request at the door; reporting after a redirect (the old destination loses authority, the new one gains it,
+and a run sent back to the collection centre belongs to no shelter); a refusal not being remembered under its key; a redirect
+landing between the store's read and write; a shelter token from another session; the coordinator on a delivery and a shelter
+on a pickup or return; another volunteer. Every refusal is checked to leave the stored session byte-for-byte unchanged, and the
+invariants are re-checked after every journey.
+
+**Deliberate breaks of the check** (file restored byte-for-byte afterwards):
+
+| Break | Failing tests |
+|---|---|
+| Always "addressed" (the original bug) | 10 of 15 |
+| Trust the client's `needId` instead of stored state | 10 of 15 |
+| Ignore the run's destination | 5 of 15 |
+| Ignore the already open handover | 1 of 15 |
+
+Limits of this evidence: it runs on the in-memory fake of DynamoDB. In the concurrency test the run is both written and
+version-checked, so that protection has two layers and the test does not prove which one fired.
+
+### 3. Small quality fixes (frontend only)
+
+- **Heading order:** the donation form on the Stock page was an h3 under the h1 followed by an h2. It is now an h2 drawn at the old size. A scan of the 10 screens at desktop and phone width (including all three delivery-detail views) found no skipped heading level.
+- **Wording:** "across 2 centre(s)" on the volunteer's request card now names the centres that hold the item ("in stock, at North Hub and South Hub"). One new unit test.
+- Browser check on the local dev server against the real API: 42 of 42 checks, 0 console problems.
+
+### 4. Regression for this round
+
+| Check | Result |
+|---|---|
+| Backend tests | 275 of 275 (14 files): the earlier 260 plus 15 |
+| Frontend tests | 160 of 160 |
+| Production build (WSL) | succeeds |
+| `sam validate --lint`, `sam build` | valid, builds |
+| Secrets scan (current tree, new files, all Git history; keys, tokens, account and API ids, private keys, personal email text) | 0 matches; 0 staged files |
+
+### 5. Deployment status (superseded by the next section; kept as written before deployment)
+
+A code-only CloudFormation change set was created and shown to the owner: 3 modifications (`ApiFunction` and `HealthFunction` code, and
+the `HttpApi` definition re-evaluated because the functions changed), no additions, deletions or replacements. `template.yaml`
+and `samconfig.toml` are unchanged, the daily cap stays at 300, and no IAM permission changes. **At the time of writing it had not been executed**, so the live API still had the vulnerability; the real result is in the
+next section.
+
+### 6. Not done or not verified
+
+Firefox, Safari, real phones, screen readers, slow-network throttling (only full disconnects were used), Billing and
+CloudWatch for today's runs, the GitHub Actions result (the repository is private so it could not be read), 24-hour token
+expiry, TTL deletion, and the live behaviour of the fix.
+
+## 2026-12-19 (late night): deployment of the authorization fix and live verification
+
+### Deployment
+
+The reviewed change set (3 modifications: `ApiFunction` code, `HealthFunction` code, `HttpApi` definition; no additions, deletions,
+replacements or IAM resources) was executed. The stack went from UPDATE_IN_PROGRESS (17:23:06 UTC) to `UPDATE_COMPLETE`
+(17:23:18 UTC), with no failed events. Only the two Lambda functions were actually updated.
+
+### What did not change (read from AWS before and after, compared)
+
+| Item | Result |
+|---|---|
+| Stack parameters and outputs (including the API URL) | unchanged |
+| Stack resources: 18, none of them IAM | unchanged |
+| API routes: 11 | unchanged |
+| CORS (exactly two origins) | unchanged; live check: Amplify and localhost allowed, an unknown origin gets no allow header |
+| Throttling (10 per second, burst 20; `POST /sessions` 1 per second, burst 3) | unchanged |
+| DynamoDB table (on demand, keys) and TTL on `expiresAt` | unchanged |
+| Lambda settings (runtime, memory, timeout, architecture, environment) | unchanged |
+| Daily demo cap (`SESSION_DAILY_CAP`) | 300, unchanged |
+| Lambda execution role | same role; `health` endpoint still answers from DynamoDB |
+| Lambda code hash | changed, as expected |
+
+IAM could not be read directly: the developer user is deliberately not allowed to list policies. So for IAM the evidence is that
+the change set contained no IAM resource, the stack has none, and both functions still use the same pre-created role.
+
+### The attack, re-run on a fresh fictional session (real AWS)
+
+| Request | Before the fix | After the fix |
+|---|---|---|
+| Shelter B opens a delivery handover on Shelter A's run with its own request (the original probe script, unchanged) | 200 | **403** |
+| Asha's genuine delivery report afterwards | 409 `HANDOVER_MISMATCH` | **200** |
+
+`backend/scripts/verify-authz-live.mjs` (scripted, calls only the deployed API, fictional data): **32 of 32 checks pass**, including: the attack and forged
+`needId` values N1, N3 and N4 all return 403; the coordinator's whole view of the session (runs, handovers, requests, stock) is
+identical before and after the rejected requests; another shelter reporting against an open handover (own request and real
+request) returns 403 and leaves only Asha's count; the destination shelter then confirms and blanket stock stays 65; the
+coordinator and another volunteer get 403; another session's token gets 404 and that session is unchanged.
+
+### Legitimate workflows on the updated backend (real AWS)
+
+- **Recovery journey by API** (claim 20, pickup, Shelter A lowers to 8, acknowledgement, counts 10 vs 8, dispute with nothing moved, recount 8 confirms with 12 still carried, premature close refused with 409 `NOT_ACCOUNTED`, redirect to Shelter B): Shelter A can then no longer open the next handover (403 with its own or Shelter B's request, state unchanged), Shelter B reports 12, Asha confirms, the delivery closes; A received 8, B received 12, blanket stock 65 before and after.
+- **Guided demo**, hosted site, desktop, phone width, cut network, lost response, expired guide, restart: **174 of 174**.
+- **Journeys A and B clicked through the UI**, hosted site: **39 of 39**, 0 console problems. (Console messages in the guide run are the expected refusals and the expired-session 401.)
+
+These repeat earlier suites on purpose: the backend they run against is new.
+
+### Security response headers (`customHttp.yml`)
+
+Added at the repository root in Amplify's monorepo format: HSTS (`max-age=31536000`), `X-Content-Type-Options: nosniff`,
+`X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`. No Content-Security-Policy.
+
+| Check | Result |
+|---|---|
+| File parses as YAML; one application; `appRoot` equals the one in `amplify.yml` (`frontend`) | yes |
+| The production build served locally with exactly these four headers, Chrome scan of all 7 workspace screens at desktop and phone width on the real API | 49 of 49, 0 console problems |
+| Headers visible on the live Amplify site | **not verified**: needs a push and an Amplify build |
+
+Limits: HSTS is ignored over `http://localhost`, so the local test exercised the other three. Amplify's own parsing of the file is unverified
+until it builds; a wrong `appRoot` is the known failure mode and the values were compared. After the push, check the live response headers.
+
+### Not done or not verified
+
+Firefox, Safari, real phones, screen readers, slow-network throttling, Billing and CloudWatch for today's runs, the GitHub Actions result
+(private repository), 24-hour token expiry, TTL deletion, and the live response headers.

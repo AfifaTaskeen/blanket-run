@@ -20,7 +20,7 @@ Send `Authorization: Bearer <token>` on everything except `POST /sessions`. Ever
 | `PATCH /needs/{id}` | the shelter that owns it | `requested, expectedVersion` | 409 `STALE_VERSION` if the request changed since you loaded it. |
 | `POST /runs` | volunteer | `needId, sourcePointId, qty` | 201 with `runId`. The volunteer is the token's person. |
 | `POST /runs/{id}/ack` | the run's volunteer | `instructionVersion` | "Got it". |
-| `PUT /runs/{id}/handovers/{no}/report` | see below | `handoverType, qty, seenVersion, needId?, reportedAt?` | One person's count. |
+| `PUT /runs/{id}/handovers/{no}/report` | see below | `handoverType, qty, seenVersion, needId?, reportedAt?` | One person's count. A shelter may report a delivery only if the run is addressed to it (403 otherwise, verified on the deployed API on 19 December); see finding SF-1 in SECURITY.md. |
 | `POST /runs/{id}/release` | coordinator | `qty` | Release reserved items. |
 | `POST /runs/{id}/redirect` | coordinator | `destination, expectedVersion` | A request id, or `COLLECTION` to order a return. |
 | `POST /runs/{id}/close` | coordinator | none | Refused until every item is accounted for. |

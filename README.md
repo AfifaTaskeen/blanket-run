@@ -189,11 +189,13 @@ Everything is in [TEST_REPORT.md](TEST_REPORT.md), including the failures. Headl
 
 | Evidence | Result |
 |---|---|
-| Backend unit and property tests (rules, store, API; in-memory DynamoDB fake) | 260 pass |
-| Frontend tests (retry client, outbox, ranking, report, supply table, guide) | 159 pass |
+| Backend unit and property tests (rules, store, API; in-memory DynamoDB fake) | 275 pass |
+| Frontend tests (retry client, outbox, ranking, report, supply table, guide) | 160 pass |
 | Property-based tests (fast-check) over random command sequences | Invariants hold; deliberate bugs were caught |
 | Real AWS, concurrent claims (up to about 10 writers at once) | Never more than allowed was reserved; no lost or created items; duplicates and a late retry created no second run |
 | Real AWS, hosted site in headless Edge | Guided demo, both journeys, disputes and recounts, offline replay, redistribution and return, all passing |
+| Real AWS, after the authorization fix: the original unauthorized request, the recovery journey by API, the guided demo and both UI journeys | 403 on the attack and nothing changed; 32 of 32 API checks; guide 174 of 174; journeys 39 of 39 |
+| Real AWS, hosted site in headless Chrome | A scan of every workspace screen at desktop and phone width: no contrast, naming, overflow or console problems (not every workflow) |
 | `npm audit` (backend and frontend) | 0 known vulnerabilities |
 
 **What this is not:** it is not 100 truly simultaneous database clients. This AWS account's Lambda concurrency is about 10
@@ -250,12 +252,13 @@ Read these before comparing this to a real product.
 - **Demo identity only.** A link proves a *role*, not a *person*. Anyone holding a link has that role. There are no accounts, no organisations and no sign-in. The data is fictional.
 - **Fixed scenario.** Two collection centres, two shelters, two volunteers and the stock are seeded. Shelters, centres and stock are not configurable yet.
 - **Lambda concurrency about 10** in this account, so bursts get 429/503 and clients must retry. A quota increase would help; it was not requested.
-- **Demo cap:** 300 demo sessions per day for everyone combined.
+- **Demo cap:** 300 demo sessions per day for everyone combined. Anyone could use them up; the cap resets at the UTC date change (05:30 IST). See [docs/SECURITY.md](docs/SECURITY.md).
 - **Offline:** reports survive a reload in the same tab, not a closed tab; no offline page loading and no background sync.
 - **Scaling:** one DynamoDB partition per session, read whole on every command. Fine for a demo; a large organisation would need a different access pattern.
 - **Distances** are straight lines between invented coordinates.
 - **No generative AI** is used by the application. An Amazon Bedrock coordinator assistant was investigated and **not built**: a manual test of Amazon Nova Micro from the Bedrock workbench in N. Virginia failed with "400: Operation not allowed" on this account, and the developer user cannot list models in the deployment region. The account was not upgraded and no external AI service was substituted. The redistribution advice and the coordinator's attention list are deterministic rules.
-- **Not tested:** real phones, browsers other than Edge, screen readers, sustained load, real token expiry and TTL deletion.
+- **Not tested:** real phones, Firefox and Safari (Edge and Chrome were tested, both headless), screen readers, sustained load, real token expiry and TTL deletion.
+- **Security finding, fixed:** an independent audit (19 December) found that a shelter could open a delivery handover on another shelter's run. It is fixed, covered by 15 regression tests, deployed, and the original request now returns 403 on the live API. Details: [docs/SECURITY.md](docs/SECURITY.md). Security response headers (HSTS, nosniff, frame and referrer policy) are in `customHttp.yml` but not yet verified on the live site; there is no Content-Security-Policy.
 - It has been used only by the author and by automated tests. There are no users, partners or adoption.
 
 ## Roadmap
