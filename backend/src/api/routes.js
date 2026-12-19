@@ -1,4 +1,4 @@
-import { refuse } from '../rules/model.js';
+import { refuse, handoverKey } from '../rules/model.js';
 import { deterministicRunId } from '../store/keys.js';
 import { ROLES } from './auth.js';
 import { SIDE } from './views.js';
@@ -27,6 +27,18 @@ const runOwnedBy = (state, session, runId) => {
   if (!ownsRun(session, run)) return forbidden('That run belongs to another volunteer.');
   return null;
 };
+
+// Is this run's delivery addressed to the calling shelter? Two ways, both read from the stored state:
+//   1. the run's destination is one of the shelter's own requests, or
+//   2. the handover being reported on already exists, is a delivery, and is for one of the shelter's requests.
+// A run heading back to the collection centre (destination "COLLECTION") is addressed to no shelter.
+export function isAddressedTo(state, session, runId, handoverNo) {
+  const owns = (needId) => state.needs[needId]?.shelterId === session.subject;
+  const run = state.runs[runId];
+  if (run && owns(run.destination)) return true;
+  const existing = state.handovers[handoverKey(runId, handoverNo)];
+  return Boolean(existing && existing.type === 'DELIVERY' && owns(existing.needId));
+}
 
 // A reporter may attach the time the count was made (an offline phone sends it later). It is accepted only
 // if it is plausible; otherwise the server's time is used.
@@ -121,7 +133,16 @@ export const ROUTES = [
           if (denied) return denied;
           if (session.role === ROLES.SHELTER) {
             if (!body.needId) return refuse(400, 'BAD_INPUT', 'A delivery report must say which shelter request it is for (needId).');
-            return needOwnedBy(state, session, body.needId);
+            const ownNeed = needOwnedBy(state, session, body.needId);
+            if (ownNeed) return ownNeed;
+            // The needId above only proves the request is theirs. It does not make this DELIVERY theirs: the
+            // client chose it. Authority comes from stored state alone: the run's current destination, or the
+            // delivery handover that is already open on it (a volunteer may hand items to another request of
+            // the same item at the door). The store re-checks both items' versions when it saves, so a redirect
+            // landing in between makes this decision run again on fresh data.
+            if (!isAddressedTo(state, session, params.runId, handoverNo)) {
+              return forbidden('That delivery is not addressed to your shelter.');
+            }
           }
           return null;
         },
