@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { describeRun, deliveryPlanFor, handoverPlan, sideOf, timelineOf, needsAttention } from './runs.js';
+import { describeRun, deliveryPlanFor, handoverPlan, sideOf, timelineOf, needsAttention, centresWith } from './runs.js';
 import * as cmd from './commands.js';
 
 const needs = [
@@ -171,4 +171,15 @@ test('count checks accept whole numbers in range only', () => {
   assert.equal(cmd.checkCount('2.5'), 'Use a whole number.');
   assert.equal(cmd.checkCount(''), 'Enter a number.');
   assert.match(cmd.checkCount('10001'), /10,000 or fewer/);
+});
+
+test('centresWith names the centres that hold the item, in plain words, with no "(s)"', () => {
+  const row = (pointName, itemType, available) => ({ pointId: pointName, pointName, itemType, available });
+  assert.equal(centresWith([row('North Hub', 'BLANKET', 5)], 'BLANKET'), 'North Hub');
+  assert.equal(centresWith([row('North Hub', 'BLANKET', 5), row('South Hub', 'BLANKET', 1)], 'BLANKET'), 'North Hub and South Hub');
+  assert.equal(centresWith([row('A', 'BLANKET', 1), row('B', 'BLANKET', 2), row('C', 'BLANKET', 3)], 'BLANKET'), 'A, B and C');
+  // a centre with none of it, or only another item, is not listed
+  assert.equal(centresWith([row('North Hub', 'BLANKET', 0), row('South Hub', 'BLANKET', 4), row('North Hub', 'JACKET', 9)], 'BLANKET'), 'South Hub');
+  assert.equal(centresWith([], 'BLANKET'), 'no collection centre');
+  assert.equal(centresWith(undefined, 'BLANKET'), 'no collection centre');
 });

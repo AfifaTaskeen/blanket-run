@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ClaimForm, ClaimRefusal } from '../components/Actions.jsx';
 import Icon from '../components/Icon.jsx';
 import { Button, Empty, Notice } from '../components/ui.jsx';
-import { itemWord } from '../lib/runs.js';
+import { centresWith, itemWord } from '../lib/runs.js';
 import { PageHead, RunRow, cap, href, useWorld } from './common.jsx';
 import RunDetail from './RunDetail.jsx';
 
@@ -36,7 +36,7 @@ function Find() {
                     <h2>
                       Needs <span className="num">{n.openNeed}</span> {itemWord(n.itemType, n.openNeed)}
                     </h2>
-                    <p className="muted">{total} {itemWord(n.itemType, total)} in stock across {data.stock.filter((s) => s.itemType === n.itemType && s.available > 0).length} centre(s)</p>
+                    <p className="muted">{total} {itemWord(n.itemType, total)} in stock, at {centresWith(data.stock, n.itemType)}</p>
                   </div>
                   {open !== n.id && <Button variant="primary" onClick={() => setOpen(n.id)}>Claim</Button>}
                 </div>

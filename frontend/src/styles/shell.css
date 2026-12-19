@@ -313,6 +313,7 @@
     grid-template-columns: 1fr 1fr 1fr auto;
   }
   .form--row > h3,
+  .form--row > .panel__title,
   .form--row > .notice {
     grid-column: 1 / -1;
   }

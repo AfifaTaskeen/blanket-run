@@ -5,6 +5,15 @@
 const LABEL = { BLANKET: 'blanket', JACKET: 'jacket' };
 export const itemWord = (type, qty = 2) => `${LABEL[type] ?? 'item'}${qty === 1 ? '' : 's'}`;
 
+// Which collection centres hold this item right now, as plain words: "North Hub", "North Hub and South Hub",
+// "A, B and C". Stock rows come from the server (/state), so the names are the ones the coordinator sees.
+export function centresWith(stock, itemType) {
+  const names = (stock ?? []).filter((s) => s.itemType === itemType && s.available > 0).map((s) => s.pointName ?? s.pointId);
+  if (names.length === 0) return 'no collection centre';
+  if (names.length === 1) return names[0];
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
 // Who counts which side of a handover. This mirrors the API (docs/API.md); the server derives it from the token.
 const SIDE = {
   PICKUP: { coordinator: 'giver', volunteer: 'receiver' },

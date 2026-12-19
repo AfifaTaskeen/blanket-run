@@ -249,6 +249,13 @@
 .panel > h3 {
   margin-bottom: var(--s3);
 }
+/* A panel title that must be an h2 for the page's heading order (for example the donation form on the Stock page),
+   drawn at the same size as the panel's usual h3 title. */
+.panel > .panel__title {
+  margin-bottom: var(--s3);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
 .panel--exception {
   background: var(--amber-soft);
   border: 2px solid var(--amber);

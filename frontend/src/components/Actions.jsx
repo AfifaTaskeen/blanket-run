@@ -112,7 +112,7 @@ export function IntakeForm({ points }) {
   }
   return (
     <form className="panel form form--row" onSubmit={submit} noValidate>
-      <h3>Record a donation</h3>
+      <h2 className="panel__title">Record a donation</h2>
       <Field label="Collection centre">{(a) => <select {...a} className="input" value={pointId} onChange={(e) => setPointId(e.target.value)}>{points.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}</Field>
       <Field label="Item">{(a) => <select {...a} className="input" value={itemType} onChange={(e) => setItemType(e.target.value)}><option value="BLANKET">Blankets</option><option value="JACKET">Jackets</option></select>}</Field>
       <Field label="Quantity received" error={problem}>{(a) => <Stepper {...a} value={count.text} onChange={count.setText} min={1} label="quantity" />}</Field>
