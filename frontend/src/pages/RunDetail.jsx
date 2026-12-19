@@ -50,7 +50,7 @@ export default function RunDetail({ runId, backHref, backLabel }) {
           {/* The key changes when a dispute begins, so "Count recorded." from the first report cannot linger beside "Recount".
               It deliberately does NOT change when the first report lands, so that confirmation stays. */}
           {canCount && run.ackedVersion >= run.instructionVersion && <CountForm key={`${run.id}#${plan.no}#${plan.handover?.status === 'DISPUTED' ? 'dispute' : 'open'}`} run={run} plan={plan} role={role} />}
-          {role === 'coordinator' && <CoordinatorRunActions run={run} needs={needs} desc={desc} />}
+          {role === 'coordinator' && <CoordinatorRunActions run={run} needs={needs} handovers={handovers} desc={desc} />}
         </div>
         <section className="block detailgrid__bar" aria-label="Where every item is">
           <h2>Where every item is</h2>

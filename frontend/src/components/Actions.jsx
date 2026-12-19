@@ -3,6 +3,8 @@ import { Button, Field, Notice, Stepper } from './ui.jsx';
 import { useAction } from '../lib/ledger.jsx';
 import * as cmd from '../lib/commands.js';
 import { explainClaimRefusal, itemWord, sideOf } from '../lib/runs.js';
+import { placementFor } from '../lib/redistribute.js';
+import { RedistributionPanel } from './Redistribution.jsx';
 
 // How the result of a change is shown: busy-retrying, refused (the server's own words), waiting, or done.
 // A change that is waiting is also listed, with its state and buttons, in the Sync strip at the top of the workspace.
@@ -211,7 +213,7 @@ export function ClaimForm({ need, stock, onClose, onClaimed, onRefused }) {
 }
 
 // ---- Coordinator: act on one delivery ----
-export function CoordinatorRunActions({ run, needs, desc }) {
+export function CoordinatorRunActions({ run, needs, handovers, desc }) {
   const release = useAction();
   const redirect = useAction();
   const closer = useAction();
@@ -223,12 +225,21 @@ export function CoordinatorRunActions({ run, needs, desc }) {
   const canRedirect = run.carried > 0 && run.reserved === 0 && run.openHandoverNo == null;
   const targets = needs.filter((n) => n.itemType === run.itemType && n.id !== run.destination && n.openNeed >= run.carried);
   const toCollectionOk = run.destination !== 'COLLECTION';
+  const hasAdvice = Boolean(placementFor(run, desc)); // the recommendation panel shows the redirect result when it is on screen
 
   return (
     <div className="actions">
+      <RedistributionPanel
+        run={run}
+        needs={needs}
+        handovers={handovers}
+        desc={desc}
+        redirect={redirect}
+        note={<ActionNote action={redirect} doneText="Redirected. The volunteer must confirm the new plan." />}
+      />
       {canRedirect && (
         <section className="panel">
-          <h3>Send {run.carried} {itemWord(run.itemType, run.carried)} somewhere else</h3>
+          <h3>{hasAdvice ? 'Or choose a destination yourself' : `Send ${run.carried} ${itemWord(run.itemType, run.carried)} somewhere else`}</h3>
           <fieldset className="choice">
             <legend className="sr-only">Destination</legend>
             {targets.map((n) => (
@@ -249,7 +260,7 @@ export function CoordinatorRunActions({ run, needs, desc }) {
           <Button variant="primary" busy={redirect.busy} disabled={!destination} onClick={() => redirect.send(cmd.redirect(run, destination))}>
             Redirect
           </Button>
-          <ActionNote action={redirect} doneText="Redirected. The volunteer must confirm the new plan." />
+          {!hasAdvice && <ActionNote action={redirect} doneText="Redirected. The volunteer must confirm the new plan." />}
         </section>
       )}
 

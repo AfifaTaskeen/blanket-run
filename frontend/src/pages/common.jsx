@@ -28,7 +28,7 @@ export function StageChip({ desc }) {
 }
 
 // One delivery in a list: where, who, how it stands, and a link in.
-export function RunRow({ item, to, showMyTurn }) {
+export function RunRow({ item, to, showMyTurn, hint }) {
   const { run, desc, destination } = item;
   return (
     <li>
@@ -42,6 +42,7 @@ export function RunRow({ item, to, showMyTurn }) {
           </p>
           <MiniBar run={run} />
           <p className="rowlink__next">{desc.headline}</p>
+          {hint && <p className="rowlink__hint"><Icon name="swap" size={14} /> {hint}</p>}
         </div>
         <div className="rowlink__side">
           <StageChip desc={desc} />

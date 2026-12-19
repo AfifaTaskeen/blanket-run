@@ -383,6 +383,7 @@
   .detailgrid {
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
     grid-template-areas: 'next actions' 'bar actions' 'history record';
+    grid-template-rows: auto 1fr auto; /* a tall actions column stretches the gap below the bar, not the one under "next" */
     column-gap: var(--s6);
     align-items: start;
   }
@@ -399,5 +400,6 @@
   .app--volunteer .detailgrid {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'next' 'actions' 'bar' 'history' 'record';
+    grid-template-rows: none;
   }
 }

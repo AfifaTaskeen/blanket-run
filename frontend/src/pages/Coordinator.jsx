@@ -2,6 +2,7 @@ import Icon from '../components/Icon.jsx';
 import { IntakeForm } from '../components/Actions.jsx';
 import { Empty } from '../components/ui.jsx';
 import { itemWord, needsAttention } from '../lib/runs.js';
+import { placementFor, recommend, suggestionLine } from '../lib/redistribute.js';
 import { PageHead, RunRow, cap, href, useWorld } from './common.jsx';
 import RunDetail from './RunDetail.jsx';
 
@@ -37,7 +38,12 @@ function SupplyDemand({ data }) {
 }
 
 function Overview() {
-  const { data, link, active } = useWorld();
+  const { data, link, active, needs, handovers } = useWorld();
+  // A short suggestion on rows where leftover items need a home (the full explanation is on the delivery screen).
+  const hintFor = ({ run, desc }) => {
+    const placement = placementFor(run, desc);
+    return placement?.mode === 'now' ? suggestionLine(recommend({ run, qty: placement.qty, needs, handovers })) : null;
+  };
   const attention = active.filter((i) => needsAttention(i.desc, 'coordinator'));
   const rest = active.filter((i) => !needsAttention(i.desc, 'coordinator'));
   return (
@@ -52,7 +58,7 @@ function Overview() {
         {attention.length === 0 ? (
           <Empty icon="check" title="Nothing needs you right now.">A delivery appears here when it needs a count from you, a decision, or is ready to close.</Empty>
         ) : (
-          <ul className="rows">{attention.map((i) => <RunRow key={i.run.id} item={i} to={href(link, `deliveries/${i.run.id}`)} showMyTurn />)}</ul>
+          <ul className="rows">{attention.map((i) => <RunRow key={i.run.id} item={i} to={href(link, `deliveries/${i.run.id}`)} showMyTurn hint={hintFor(i)} />)}</ul>
         )}
       </section>
       {rest.length > 0 && (
