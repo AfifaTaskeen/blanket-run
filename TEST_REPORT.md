@@ -1117,12 +1117,63 @@ Added at the repository root in Amplify's monorepo format: HSTS (`max-age=315360
 |---|---|
 | File parses as YAML; one application; `appRoot` equals the one in `amplify.yml` (`frontend`) | yes |
 | The production build served locally with exactly these four headers, Chrome scan of all 7 workspace screens at desktop and phone width on the real API | 49 of 49, 0 console problems |
-| Headers visible on the live Amplify site | **not verified**: needs a push and an Amplify build |
+| Headers visible on the live Amplify site | verified after the push; see the next section |
 
 Limits: HSTS is ignored over `http://localhost`, so the local test exercised the other three. Amplify's own parsing of the file is unverified
-until it builds; a wrong `appRoot` is the known failure mode and the values were compared. After the push, check the live response headers.
+until it builds; a wrong `appRoot` is the known failure mode and the values were compared. (Result: the build accepted the file; see the next section.)
 
 ### Not done or not verified
 
 Firefox, Safari, real phones, screen readers, slow-network throttling, Billing and CloudWatch for today's runs, the GitHub Actions result
-(private repository), 24-hour token expiry, TTL deletion, and the live response headers.
+(private repository), 24-hour token expiry, TTL deletion. (The live response headers were checked afterwards; see the next section.)
+
+## 2026-12-19 (night): final deployment verification after the push of 22dcea4
+
+All checks are against the live Amplify site and the deployed API, fictional data. Nothing was changed.
+
+### What Amplify serves
+
+The working tree equalled the pushed commit (clean status). The live site first still served the previous bundle; about two minutes
+later (polling every 20 seconds) it switched to `index-Bmfnys0S.js`, the same file name my production build of this source produced.
+So the hosted site serves the latest committed frontend. The Amplify build log itself was not read: the developer user has no
+Amplify read permission (deliberately; not changed).
+
+### Security response headers on the live site
+
+Checked with `curl`, response headers only:
+
+| Path | Status | HSTS `max-age=31536000` | `nosniff` | `X-Frame-Options: DENY` | `Referrer-Policy: strict-origin-when-cross-origin` |
+|---|---|---|---|---|---|
+| `/` (the page) | 200 | present | present | present | present |
+| `/assets/index-Bmfnys0S.js` | 200 | present | present | present | present |
+| `/assets/index-Bs7aokyT.css` | 200 | present | present | present | present |
+| `/favicon.svg` (does not exist; the icon is inline) | 404 | present | present | present | present |
+| an unknown path | 301 | present | present | present | present |
+
+No `Content-Security-Policy` is sent, as intended. Not checked: whether a browser actually refuses to be framed or to upgrade to HTTPS
+(that is browser behaviour, not tested).
+
+### Smoke tests on the deployed application
+
+| Check | Result | Kind |
+|---|---|---|
+| Hosted smoke script (landing page, demo creation, workspaces) | 15 of 15, 0 console problems | Edge |
+| All 7 workspace screens at desktop and 390 px: contrast, control names, overflow, touch targets | 49 of 49, 0 console problems (so the new headers broke nothing, fonts and scripts included) | Chrome |
+| The original unauthorized shelter request (unchanged script) | **403**; Asha's genuine report 200; Shelter B sees no run of Shelter A | live API |
+
+The full suites (guide 174, journeys 39, API checks 32) were not repeated: nothing in the backend or frontend source changed since they passed.
+The only change since was `customHttp.yml`.
+
+### Final sensitive-information scan
+
+Pattern set: AWS access key id prefixes, JWT-like strings, 12-digit account ids, the API id, private-key headers, this project's token
+format, secret variable names, change-set ARNs, the owner's email text. Scanned 130 tracked files (no untracked ones), every file in all 26 commits, and all commit messages:
+**0 matches** with that set. A broader run that also looks for words such as "password", "secret" or "api key" followed by a colon or equals
+sign found one line, in every commit that has `frontend/src/lib/session.js`: a code comment containing the words "without any secret:". It is
+not a secret. The PNG screenshots cannot be text-scanned; they show only the application with fictional data (reviewed when taken).
+None of the local-only files (`CLAUDE.md`, `PROJECT_CONTEXT.md`, `PROGRESS.md`, `DECISIONS.md`, `notes-private/`, `.env.local`, `.aws-sam/`) appears in any
+commit. Ignored files kept local: the memory notes, `notes-private/`,
+`frontend/.env.local`, `.aws-sam/`, `node_modules/`.
+
+Known, deliberate exposure: every commit's author and committer metadata contains the owner's personal email address. It is not in
+any file. Use a GitHub noreply address for future commits; history was not rewritten.

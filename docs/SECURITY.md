@@ -40,11 +40,12 @@ Use GitHub's private "Report a vulnerability" option on the repository. Please d
   which is a paid service whose price was not checked), or an alarm on the daily counter. None of these is built.
 - **No way to cancel a stuck handover.** Only one handover can be open per run, and the coordinator has no override, so a
   wrong or abandoned count has to be corrected by the person who made it.
-- **Security response headers: added to the repository, not yet verified live.** `customHttp.yml` sets HSTS (one year, no
+- **Security response headers: in place and verified live (19 December).** `customHttp.yml` sets HSTS (one year, no
   subdomains or preload), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and
-  `Referrer-Policy: strict-origin-when-cross-origin`. They take effect only after the file is pushed and Amplify rebuilds; until
-  the live response has been checked, treat them as not in place. **There is still no Content-Security-Policy**: an untested one
-  could break the fonts or scripts, so it is deferred (try report-only first).
+  `Referrer-Policy: strict-origin-when-cross-origin`. After the push and the Amplify build, all four were seen in the live
+  responses for the page, the script, the stylesheet and error responses. **There is still no Content-Security-Policy**: an
+  untested one could break the fonts or scripts, so it is deferred (try report-only first). Without a CSP, a script injected into
+  the page could still read the tab's session tokens (see the `sessionStorage` gap above).
 - **Refusals are stored** (so a repeat gets the same answer), so a client with a valid token could grow its session's data until
   the throttle stops it. Items expire with the session (DynamoDB TTL), but TTL deletion was not observed in testing.
 - **No audit trail beyond CloudWatch logs** (kept 7 days), and the logs contain request metadata, not tokens.
