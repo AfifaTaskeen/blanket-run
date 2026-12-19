@@ -382,8 +382,9 @@
   }
   .detailgrid {
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-    grid-template-areas: 'next actions' 'bar actions' 'history record';
-    grid-template-rows: auto 1fr auto; /* a tall actions column stretches the gap below the bar, not the one under "next" */
+    /* The actions column is the tall one. Everything else stacks in the left column, and the spare height goes to the last (empty) row. */
+    grid-template-areas: 'next actions' 'bar actions' 'history actions' 'record actions' '. actions';
+    grid-template-rows: auto auto auto auto 1fr;
     column-gap: var(--s6);
     align-items: start;
   }

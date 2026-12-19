@@ -95,6 +95,19 @@ describe('report: while the delivery is in trouble', () => {
     assert.match(report.reconciliation.text, /Not closed\. 20 blankets not yet accounted for/);
   });
 
+  it('shows extra items on the way as surplus, never as a negative "still open"', async () => {
+    const g = await makeGuide();
+    await runThrough(g, 'ack'); // Asha carries 20, Shelter A lowered its request to 8
+    const { world, report } = await reportOf(g);
+    const need = world.needs.find((n) => n.id === world.runs[0].destination);
+    assert.ok(need.openNeed < 0, 'the server really does report a negative open need here');
+    assert.equal(report.destinationRequest.stillOpen, 0);
+    assert.equal(report.destinationRequest.surplusOnTheWay, -need.openNeed);
+    const rows = parseCsv(toCsv(report));
+    assert.ok(rows.every((r) => !(r[1] && r[2] === 'Still open' && Number(r[3]) < 0)));
+    assert.ok(rows.some((r) => /surplus/i.test(r[2]) && Number(r[3]) === -need.openNeed));
+  });
+
   it('withholds a count that is still alone, so the report cannot leak it', async () => {
     const g = await makeGuide();
     await runThrough(g, 'online'); // Asha has reported 10; Shelter A has not reported yet

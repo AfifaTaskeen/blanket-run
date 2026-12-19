@@ -89,7 +89,7 @@ export function buildReport({ run, handovers, needs, generatedAt, demo = true })
       equation: b.text,
     },
     destinationRequest: destNeed
-      ? { shelter: destNeed.shelterName, requested: destNeed.requested, delivered: destNeed.delivered, incoming: destNeed.incoming, stillOpen: destNeed.openNeed }
+      ? { shelter: destNeed.shelterName, requested: destNeed.requested, delivered: destNeed.delivered, incoming: destNeed.incoming, stillOpen: Math.max(destNeed.openNeed, 0), surplusOnTheWay: Math.max(-destNeed.openNeed, 0) }
       : null,
     handovers: records,
     disputes: records.filter((r) => r.status === 'DISPUTED').length,
@@ -156,6 +156,7 @@ export function toCsv(report) {
     add('Destination request', d.shelter, 'Delivered so far', d.delivered);
     add('Destination request', d.shelter, 'On the way (all deliveries)', d.incoming);
     add('Destination request', d.shelter, 'Still open', d.stillOpen);
+    if (d.surplusOnTheWay > 0) add('Destination request', d.shelter, 'More on the way than requested (surplus awaiting a coordinator decision)', d.surplusOnTheWay);
   }
 
   for (const h of report.handovers) {
