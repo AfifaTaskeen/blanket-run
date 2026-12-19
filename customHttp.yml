@@ -1,0 +1,29 @@
+# Security response headers for the Amplify-hosted site (docs/SECURITY.md).
+#
+# Amplify reads this file from the ROOT of the repository. Because this is a monorepo, it uses the same
+# `applications:` / `appRoot:` layout as amplify.yml, and `appRoot` must match amplify.yml EXACTLY
+# (a mismatch makes the Amplify build fail with "Invalid monorepo spec").
+#
+# What each header does:
+#   Strict-Transport-Security  browsers use HTTPS only for this host for a year. No includeSubDomains or
+#                              preload: the host is a shared amplifyapp.com subdomain.
+#   X-Content-Type-Options     stops browsers guessing a file's type (MIME sniffing).
+#   X-Frame-Options            the site cannot be shown inside another site's frame (clickjacking). The app
+#                              is never embedded.
+#   Referrer-Policy            other sites only learn this site's origin, not the full address.
+#
+# No Content-Security-Policy yet. A wrong CSP can silently break the Google Fonts and the scripts, and it
+# has not been tested; see "Known gaps" in docs/SECURITY.md.
+applications:
+  - appRoot: frontend
+    customHeaders:
+      - pattern: '**/*'
+        headers:
+          - key: Strict-Transport-Security
+            value: max-age=31536000
+          - key: X-Content-Type-Options
+            value: nosniff
+          - key: X-Frame-Options
+            value: DENY
+          - key: Referrer-Policy
+            value: strict-origin-when-cross-origin
