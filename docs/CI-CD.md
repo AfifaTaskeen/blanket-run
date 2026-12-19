@@ -29,6 +29,6 @@ Two separate mechanisms, deliberately not combined:
 ## Known limits
 
 - The CI workflow was checked by running its exact commands on a clean Linux copy (WSL). The workflow file itself has not yet run on GitHub, so its first run is the real test.
-- Actions are pinned to major versions (`@v4`), not commit hashes.
+- Actions are pinned to major versions (`@v6`), not commit hashes.
 - The runner's SAM CLI version may differ from the one used locally (1.175.0).
 - There is no automated deploy of the backend and no automated test against the live AWS API. Those checks are run by hand and recorded in `TEST_REPORT.md`.
