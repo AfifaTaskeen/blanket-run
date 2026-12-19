@@ -88,7 +88,8 @@ export function RouteSchematic({ run, needs, handovers, proposed, layout = DEMO_
 }
 
 // ---- The coordinator's recommendation panel ----
-export function RedistributionPanel({ run, needs, handovers, desc, redirect, note }) {
+// readOnly: show the advice and the map but offer no button (the guided demo approves it in its next step, and says so).
+export function RedistributionPanel({ run, needs, handovers, desc, redirect, note, readOnly = false }) {
   const placement = placementFor(run, desc);
   const result = useMemo(
     () => (placement ? recommend({ run, qty: placement.qty, needs, handovers }) : null),
@@ -103,6 +104,7 @@ export function RedistributionPanel({ run, needs, handovers, desc, redirect, not
 
   const { qty, word } = result;
   const live = placement.mode === 'now';
+  const canApprove = live && !readOnly;
   const shelter = desc.shelter;
 
   return (
@@ -136,21 +138,23 @@ export function RedistributionPanel({ run, needs, handovers, desc, redirect, not
                 {chosen.reasons.map((text) => <li key={text}>{text}</li>)}
               </ul>
               <RouteSchematic run={run} needs={needs} handovers={handovers} proposed={chosen} />
-              {live ? (
+              {canApprove ? (
                 <Button variant="primary" busy={redirect.busy} onClick={() => redirect.send(cmd.redirect(run, chosen.needId))}>
                   Approve redirect to {chosen.shelterName}
                 </Button>
+              ) : live ? (
+                <p className="muted"><strong>Advice only.</strong> Nothing has been approved. In the guided demo, the next step approves the top suggestion as the coordinator.</p>
               ) : (
                 <p className="muted"><strong>Not yet approvable.</strong> Confirm the delivery to {shelter} first.</p>
               )}
-              {live && <p className="muted reco__fine">The server checks again when you approve. If {chosen.shelterName}'s request or this delivery changed in the meantime, it refuses and this list updates.</p>}
+              {canApprove && <p className="muted reco__fine">The server checks again when you approve. If {chosen.shelterName}'s request or this delivery changed in the meantime, it refuses and this list updates.</p>}
             </>
           )}
         </>
       ) : (
         <Notice tone="info" title={`No shelter can take all ${qty} ${word}.`}>
           <p>The items must stay together, so a shelter needs room for all {qty}. Ordering a return brings them back to {result.fallback.pointName}.</p>
-          {live && (
+          {canApprove && (
             <Button variant="primary" busy={redirect.busy} onClick={() => redirect.send(cmd.redirect(run, result.fallback.destination))}>
               Order a return to {result.fallback.pointName}
             </Button>

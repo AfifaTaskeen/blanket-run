@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import AppShell from './components/AppShell.jsx';
 import Coordinator from './pages/Coordinator.jsx';
 import DemoEntry from './pages/DemoEntry.jsx';
+import Guide from './pages/Guide.jsx';
 import Landing from './pages/Landing.jsx';
 import Shelter from './pages/Shelter.jsx';
 import Volunteer from './pages/Volunteer.jsx';
@@ -10,7 +11,7 @@ import { OutboxProvider, useOutbox } from './lib/OutboxProvider.jsx';
 import { clearSession, findLink, loadSession } from './lib/session.js';
 
 // Routes live in the #fragment (no server rewrite rules needed on Amplify, and no secret ever appears in the address):
-//   #/  home    #/demo  demo entry    #/expired  demo entry with a notice
+//   #/  home    #/demo  demo entry    #/expired  demo entry with a notice    #/guide  the guided demo (its own session)
 //   #/w/coordinator[/deliveries[/<run>]|/stock]   #/w/shelter/S1[/incoming[/<run>]]   #/w/volunteer/V1[/runs[/<run>]]
 const currentHash = () => window.location.hash.replace(/^#/, '') || '/';
 const go = (hash) => { window.location.hash = hash; };
@@ -92,6 +93,9 @@ function Routes({ session, setSession }) {
       </>
     );
   }
+
+  // The guided demo keeps a session, tokens and outbox of its own, so it can be opened beside an explore session without touching it.
+  if (route === '/guide') return <>{skip}<Guide /></>;
 
   if (route === '/demo' || route === '/expired') {
     return (

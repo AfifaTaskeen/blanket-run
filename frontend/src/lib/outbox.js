@@ -45,7 +45,7 @@ export function signatureOf({ method, path, body }) {
   return JSON.stringify([method, path, body === undefined ? null : rest]);
 }
 
-export function createOutbox({ storage, makeId = () => crypto.randomUUID(), makeKey = () => `ui-${crypto.randomUUID()}`, now = () => Date.now() } = {}) {
+export function createOutbox({ storage, storageKey = KEY, makeId = () => crypto.randomUUID(), makeKey = () => `ui-${crypto.randomUUID()}`, now = () => Date.now() } = {}) {
   const listeners = new Set();
   let persistent = true; // false if this browser refused to store anything: entries then live in memory only
   let entries = load();
@@ -53,7 +53,7 @@ export function createOutbox({ storage, makeId = () => crypto.randomUUID(), make
   function load() {
     let parsed = null;
     try {
-      parsed = JSON.parse(storage?.getItem(KEY) ?? 'null');
+      parsed = JSON.parse(storage?.getItem(storageKey) ?? 'null');
     } catch {
       parsed = null;
     }
@@ -65,7 +65,7 @@ export function createOutbox({ storage, makeId = () => crypto.randomUUID(), make
   function commit(next) {
     entries = next;
     try {
-      storage?.setItem(KEY, JSON.stringify({ v: 1, entries }));
+      storage?.setItem(storageKey, JSON.stringify({ v: 1, entries }));
       persistent = true;
     } catch {
       persistent = false;

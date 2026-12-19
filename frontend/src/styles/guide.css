@@ -1,0 +1,320 @@
+/* ---------- Guided demo (Chunk 3D) ----------
+   Uses the existing tokens and components. Colour keeps its meaning: blue = in progress / the next action,
+   green = confirmed by the server, red = a failed check or a refusal, amber only where the app already uses it. */
+.guide {
+  min-height: 100vh;
+  background: var(--frost);
+}
+.guide__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: var(--s3) var(--s4);
+}
+.guide__tag {
+  margin: 0;
+  flex: 1;
+  min-width: 12rem;
+  color: var(--ink-2);
+  font-size: 0.9rem;
+}
+.guide__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--blue-deep);
+  font-weight: 700;
+}
+.guide__main {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: var(--s3) var(--s4) var(--s8);
+  outline: none;
+}
+.guide__intro {
+  max-width: 42rem;
+  padding-block: var(--s6);
+}
+.guide__intro h1 {
+  margin-bottom: var(--s3);
+}
+.guide__facts {
+  display: grid;
+  gap: var(--s2);
+  margin: var(--s4) 0;
+  padding-left: var(--s4);
+  border-left: 4px solid var(--blue-deep);
+}
+.guide__start {
+  margin-top: var(--s5);
+  display: grid;
+  gap: var(--s2);
+  justify-items: start;
+}
+
+/* progress */
+.gprogress {
+  margin-bottom: var(--s4);
+}
+.gprogress__label {
+  margin: 0 0 var(--s2);
+  font-weight: 700;
+}
+.gprogress__dots {
+  display: flex;
+  gap: 4px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.gprogress__dots li {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+}
+.gprogress__dots li.is-done {
+  background: var(--go);
+}
+.gprogress__dots li.is-current {
+  background: var(--blue-deep);
+}
+
+/* layout: the story on the left, what each person sees on the right */
+.guide__layout {
+  display: grid;
+  gap: var(--s5);
+  align-items: start;
+}
+.gstory {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* a long button label must wrap, never push the card wider */
+  gap: var(--s3);
+  padding: var(--s4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.gstory h1 {
+  font-size: 1.6rem;
+  margin: 0;
+}
+.gstory__text {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.gstory__h {
+  font-size: 1rem;
+  margin: var(--s2) 0 0;
+}
+.gstory__lesson {
+  margin: 0;
+  padding: var(--s3);
+  background: var(--blue-soft);
+  border-radius: var(--radius);
+  color: var(--ink);
+}
+.gstory__working {
+  margin: 0;
+  padding: var(--s3);
+  background: var(--frost-2);
+  border-left: 4px solid var(--blue-deep);
+  border-radius: var(--radius);
+  font-weight: 600;
+}
+.gstory__action .btn {
+  width: 100%;
+  justify-content: center;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+  padding-block: 0.7rem;
+  padding-inline: var(--s4);
+}
+.gstory__fine {
+  margin: 0;
+  font-size: 0.9rem;
+}
+.linkbtn {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 var(--s1);
+  background: none;
+  border: 0;
+  color: var(--blue-deep);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.gviews {
+  display: grid;
+  gap: var(--s4);
+  min-width: 0;
+}
+
+/* one person's screen */
+.gview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s3);
+  align-content: start;
+  min-width: 0;
+  padding: var(--s4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.gview__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s1) var(--s3);
+  padding-bottom: var(--s2);
+  border-bottom: 1px solid var(--line);
+}
+.gview__head h3 {
+  margin: 0;
+}
+.gview__role {
+  color: var(--steel);
+  font-size: 0.9rem;
+}
+.gview h4 {
+  margin: 0 0 var(--s2);
+  font-size: 1rem;
+}
+.gview__run {
+  display: grid;
+  gap: var(--s3);
+}
+.gview .next {
+  margin: 0;
+}
+
+/* tables */
+.gtable {
+  overflow-x: auto;
+}
+.gtable table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.gtable th,
+.gtable td {
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  vertical-align: bottom;
+}
+.gtable thead th {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.gtable thead th:first-child,
+.gtable tbody th,
+.gtable tfoot th {
+  text-align: left;
+}
+.gtable tbody th {
+  font-weight: 600;
+}
+.gtable tfoot th,
+.gtable tfoot td {
+  font-weight: 700;
+  border-bottom: 0;
+  border-top: 2px solid var(--line-strong);
+}
+
+/* the server's answers */
+.gchecks {
+  display: grid;
+  gap: var(--s1);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.gchecks li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  padding: var(--s1) 0;
+}
+.gchecks li > .icon {
+  flex: none;
+  margin-top: 0.15rem;
+}
+.gchecks .is-ok > .icon {
+  color: var(--go-text);
+}
+.gchecks .is-bad {
+  color: var(--block-ink);
+  font-weight: 600;
+}
+.gchecks__got {
+  display: block;
+  color: var(--steel);
+  font-size: 0.88rem;
+  font-weight: 400;
+}
+.gchecks .is-bad .gchecks__got {
+  color: var(--block-ink);
+}
+
+.gfinal {
+  display: grid;
+  gap: var(--s2);
+}
+.gfinal__line {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+/* entry choices (explore or guided) */
+.entry__choices {
+  display: grid;
+  gap: var(--s4);
+  margin-top: var(--s4);
+}
+.entry__choice {
+  display: grid;
+  gap: var(--s3);
+  align-content: start;
+  padding: var(--s4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.entry__choice h2 {
+  margin: 0;
+}
+.entry__choice p {
+  margin: 0;
+}
+.entry__choice .btn {
+  justify-self: start;
+  margin: 0;
+}
+
+@media (min-width: 52rem) {
+  .entry__choices {
+    grid-template-columns: 1fr 1fr;
+  }
+  .gviews {
+    grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+  }
+}
+@media (min-width: 64rem) {
+  .guide__layout {
+    grid-template-columns: 24rem minmax(0, 1fr);
+  }
+  .gstory {
+    position: sticky;
+    top: var(--s4);
+  }
+}

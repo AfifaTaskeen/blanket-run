@@ -19,12 +19,39 @@ function subscribeOnline(callback) {
   };
 }
 
-export function OutboxProvider({ session, children }) {
+// A SIMULATED loss of connection, for the guided demo. While it is on, the engine behaves exactly as when the browser is
+// offline: it saves counts and sends nothing. The real network is not touched. It is a plain switch (not React state) so
+// that turning it on takes effect at once, before the next line of the caller runs.
+export function createOfflineSwitch() {
+  let value = false;
+  const listeners = new Set();
+  return {
+    get: () => value,
+    set(next) {
+      if (next === value) return;
+      value = next;
+      for (const l of listeners) l();
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}
+const noSubscribe = () => () => {};
+const never = () => false;
+
+// Props for the guided demo, which has a demo session of its own:
+//   storageKey     keeps its journal apart from the explore session's
+//   isolated       a 401 there must never end the explore session, so the app-wide "session expired" handler is not told
+//   offlineSwitch  the simulated connection loss above
+export function OutboxProvider({ session, children, storageKey, isolated = false, offlineSwitch = null }) {
   const made = useRef(null);
   if (!made.current) {
-    const outbox = createOutbox({ storage: window.sessionStorage });
+    const outbox = createOutbox({ storage: window.sessionStorage, ...(storageKey ? { storageKey } : {}) });
     const sessionRef = { current: null };
-    const engine = createSyncEngine({ outbox, getSession: () => sessionRef.current, send: sendCommand, isOnline: onlineNow });
+    const send = isolated ? (args) => sendCommand({ ...args, expectSession: false }) : sendCommand;
+    const engine = createSyncEngine({ outbox, getSession: () => sessionRef.current, send, isOnline: () => onlineNow() && !offlineSwitch?.get() });
     made.current = { outbox, engine, sessionRef };
   }
   const { outbox, engine, sessionRef } = made.current;
@@ -34,8 +61,13 @@ export function OutboxProvider({ session, children }) {
   sessionRef.current = session ? { sessionId: session.sessionId, tokenFor: (actor) => session.links.find((l) => workspaceId(l) === actor)?.token ?? null } : null;
 
   const entries = useSyncExternalStore(outbox.subscribe, outbox.snapshot);
-  const online = useSyncExternalStore(subscribeOnline, onlineNow);
+  const browserOnline = useSyncExternalStore(subscribeOnline, onlineNow);
+  const simulatedOffline = useSyncExternalStore(offlineSwitch?.subscribe ?? noSubscribe, offlineSwitch?.get ?? never);
+  const online = browserOnline && !simulatedOffline;
   const sessionId = session?.sessionId ?? null;
+
+  // The (simulated) connection came back: send everything that was waiting, now, as the same requests.
+  useEffect(() => offlineSwitch?.subscribe(() => { if (!offlineSwitch.get()) engine.drain({ force: true }); }), [offlineSwitch, engine]);
 
   useEffect(() => {
     engine.start();
@@ -71,6 +103,8 @@ export function OutboxProvider({ session, children }) {
       onSynced: engine.onSynced,
       isBlocked: (entry) => Boolean(engine.blockedBy(entry)),
       openCount: () => outbox.openFor(sessionId).length,
+      entry: (id) => outbox.get(id), // straight from the journal, so it is never a render behind
+      snapshot: () => outbox.snapshot(),
       clearAll: outbox.clearAll,
     }),
     [online, entries, sessionId, run, engine, outbox],

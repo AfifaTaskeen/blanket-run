@@ -8,20 +8,21 @@
 
 const KEY = 'blanket-run.session.v1';
 
-export function saveSession(storage, created) {
+// `key` lets the guided demo keep a session of its own beside the explore session (default: the explore session's key).
+export function saveSession(storage, created, key = KEY) {
   const session = {
     sessionId: created.sessionId,
     expiresAt: created.expiresAt, // an ISO date-time string, exactly as POST /sessions sends it
     links: created.links.map(({ role, subject, label, token }) => ({ role, subject: subject ?? null, label, token })),
   };
-  storage.setItem(KEY, JSON.stringify(session));
+  storage.setItem(key, JSON.stringify(session));
   return session;
 }
 
-export function loadSession(storage, nowMs = Date.now()) {
+export function loadSession(storage, nowMs = Date.now(), key = KEY) {
   let session;
   try {
-    session = JSON.parse(storage.getItem(KEY));
+    session = JSON.parse(storage.getItem(key));
   } catch {
     session = null;
   }
@@ -32,14 +33,14 @@ export function loadSession(storage, nowMs = Date.now()) {
     Array.isArray(session.links) &&
     session.links.every((l) => l && typeof l.token === 'string' && typeof l.role === 'string');
   if (!valid || Date.parse(session.expiresAt) <= nowMs) {
-    storage.removeItem(KEY);
+    storage.removeItem(key);
     return null;
   }
   return session;
 }
 
-export function clearSession(storage) {
-  storage.removeItem(KEY);
+export function clearSession(storage, key = KEY) {
+  storage.removeItem(key);
 }
 
 // A workspace is one role link, named in the address bar without any secret: "coordinator", "shelter/S1", "volunteer/V1".

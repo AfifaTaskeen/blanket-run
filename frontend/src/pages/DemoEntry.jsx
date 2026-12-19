@@ -61,15 +61,25 @@ export default function DemoEntry({ session, expired, onStarted, onNewDemo }) {
 
         {!session ? (
           <section className="entry__start" aria-labelledby="start-h">
-            <h1 id="start-h">Start your own demo</h1>
-            <p className="lead">You get a private copy of the ledger with two shelters, two volunteers and two collection centres. Nothing you do affects anyone else.</p>
-            {phase === 'error' && error && (
-              <Notice tone="block" title={error.status === 0 ? 'You appear to be offline.' : error.busy ? 'The server is busy right now.' : 'The demo could not be created.'}>{error.message}</Notice>
-            )}
-            <Button variant="primary" size="large" busy={phase === 'busy'} disabled={!apiConfigured} onClick={start}>
-              {phase === 'busy' ? 'Setting up…' : phase === 'error' ? 'Try again' : 'Create my demo'}
-            </Button>
-            <p className="muted" aria-live="polite">{phase === 'busy' ? message : 'Fictional data. Expires after 24 hours.'}</p>
+            <h1 id="start-h">Try Blanket Run</h1>
+            <div className="entry__choices">
+              <div className="entry__choice">
+                <h2>Start guided demo</h2>
+                <p>A two-minute walk through a delivery that goes wrong and still balances. You press Next. Every step really runs on the live server.</p>
+                <a className="btn btn--primary btn--large" href="#/guide">Start guided demo</a>
+              </div>
+              <div className="entry__choice">
+                <h2>Explore the application</h2>
+                <p>You get a private copy of the ledger with two shelters, two volunteers and two collection centres. Pick a role and try things yourself. Nothing you do affects anyone else.</p>
+                {phase === 'error' && error && (
+                  <Notice tone="block" title={error.status === 0 ? 'You appear to be offline.' : error.busy ? 'The server is busy right now.' : 'The demo could not be created.'}>{error.message}</Notice>
+                )}
+                <Button variant="outline" size="large" busy={phase === 'busy'} disabled={!apiConfigured} onClick={start}>
+                  {phase === 'busy' ? 'Setting up…' : phase === 'error' ? 'Try again' : 'Create my demo'}
+                </Button>
+                <p className="muted" aria-live="polite">{phase === 'busy' ? message : 'Fictional data. Expires after 24 hours.'}</p>
+              </div>
+            </div>
           </section>
         ) : (
           <div className="entry__grid">
@@ -91,6 +101,7 @@ export default function DemoEntry({ session, expired, onStarted, onNewDemo }) {
                 ))}
               </ul>
               <Button variant="ghost" onClick={onNewDemo}>Start over with a fresh demo</Button>
+              <a className="btn btn--ghost" href="#/guide">Watch the guided demo instead</a>
             </section>
             <aside className="try" aria-labelledby="try-h">
               <h2 id="try-h">A first run</h2>

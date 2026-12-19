@@ -100,9 +100,10 @@ export const getHealth = ({ signal } = {}) => client.call({ path: '/health', sig
 export const createSession = ({ signal, onRetry } = {}) =>
   client.call({ method: 'POST', path: '/sessions', signal, onRetry, maxAttempts: 3, expectSession: false });
 
-export const getState = ({ token, signal } = {}) => client.call({ path: '/state', token, signal, maxAttempts: 3 });
+// expectSession:false is for a session that is NOT the app's own (the guided demo): a 401 there must never end the explore session.
+export const getState = ({ token, signal, expectSession } = {}) => client.call({ path: '/state', token, signal, maxAttempts: 3, ...(expectSession === false ? { expectSession: false } : {}) });
 
 // For later chunks: one generic write helper so every workflow gets the same safe retry behaviour.
 // maxAttempts: the sync engine asks for fewer inside a background round, because it has its own, longer waits.
-export const sendCommand = ({ method, path, token, body, idempotencyKey, signal, onRetry, maxAttempts }) =>
-  client.call({ method, path, token, body, idempotencyKey, signal, onRetry, ...(maxAttempts ? { maxAttempts } : {}) });
+export const sendCommand = ({ method, path, token, body, idempotencyKey, signal, onRetry, maxAttempts, expectSession }) =>
+  client.call({ method, path, token, body, idempotencyKey, signal, onRetry, ...(maxAttempts ? { maxAttempts } : {}), ...(expectSession === false ? { expectSession: false } : {}) });

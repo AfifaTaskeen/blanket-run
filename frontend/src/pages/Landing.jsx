@@ -32,9 +32,10 @@ export default function Landing({ hasSession }) {
               returned or released.
             </p>
             <div className="hero__actions">
-              <a className="btn btn--primary btn--large" href="#/demo">
-                Launch the demo <Icon name="arrow" size={20} />
+              <a className="btn btn--primary btn--large" href="#/guide">
+                Start guided demo <Icon name="arrow" size={20} />
               </a>
+              <a className="btn btn--outline btn--large" href="#/demo">Explore the application</a>
               <a className="hero__link" href="#how">How it works</a>
             </div>
           </div>
@@ -106,7 +107,10 @@ export default function Landing({ hasSession }) {
         <section className="cta">
           <h2>Run a delivery yourself.</h2>
           <p>Your own isolated copy, with fictional shelters and stock. It takes a few seconds and expires after a day.</p>
-          <a className="btn btn--primary btn--large" href="#/demo">Launch the demo <Icon name="arrow" size={20} /></a>
+          <div className="hero__actions">
+            <a className="btn btn--primary btn--large" href="#/guide">Start guided demo <Icon name="arrow" size={20} /></a>
+            <a className="btn btn--outline btn--large" href="#/demo">Explore the application</a>
+          </div>
         </section>
       </main>
 
