@@ -103,5 +103,6 @@ export const createSession = ({ signal, onRetry } = {}) =>
 export const getState = ({ token, signal } = {}) => client.call({ path: '/state', token, signal, maxAttempts: 3 });
 
 // For later chunks: one generic write helper so every workflow gets the same safe retry behaviour.
-export const sendCommand = ({ method, path, token, body, idempotencyKey, signal, onRetry }) =>
-  client.call({ method, path, token, body, idempotencyKey, signal, onRetry });
+// maxAttempts: the sync engine asks for fewer inside a background round, because it has its own, longer waits.
+export const sendCommand = ({ method, path, token, body, idempotencyKey, signal, onRetry, maxAttempts }) =>
+  client.call({ method, path, token, body, idempotencyKey, signal, onRetry, ...(maxAttempts ? { maxAttempts } : {}) });

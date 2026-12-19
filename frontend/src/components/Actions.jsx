@@ -4,20 +4,25 @@ import { useAction } from '../lib/ledger.jsx';
 import * as cmd from '../lib/commands.js';
 import { explainClaimRefusal, itemWord, sideOf } from '../lib/runs.js';
 
-// How the result of a change is shown: busy-retrying, refused (the server's own words) or done.
+// How the result of a change is shown: busy-retrying, refused (the server's own words), waiting, or done.
+// A change that is waiting is also listed, with its state and buttons, in the Sync strip at the top of the workspace.
 export function ActionNote({ action, doneText }) {
   if (action.retrying) return <Notice tone="info" title={action.retrying} />;
+  if (action.queued) {
+    return action.queued.kind === 'report' ? (
+      <Notice tone="info" title="Saved on this device.">
+        It is sent by itself as soon as it can be. Nothing is recorded until the server confirms it. Its state is shown under Sync, above.
+      </Notice>
+    ) : (
+      <Notice tone="info" title="Not confirmed yet.">
+        We could not tell whether this went through. It is kept on this device and sent again as the same request, so it cannot be applied twice. Its state is shown under Sync, above.
+      </Notice>
+    );
+  }
   if (action.error) {
     const e = action.error;
-    if (e.uncertain) {
-      return (
-        <Notice tone="block" title="Not confirmed yet.">
-          We could not confirm whether this went through. Pressing the button again is safe: it is sent as the same request and will not be applied twice.
-        </Notice>
-      );
-    }
     return (
-      <Notice tone="block" title={e.status === 409 ? 'The ledger said no.' : 'That did not go through.'}>
+      <Notice tone="block" title={e.code === 'OFFLINE' ? 'You are offline.' : e.status === 409 ? 'The ledger said no.' : 'That did not go through.'}>
         {e.message}
       </Notice>
     );
@@ -51,7 +56,9 @@ export function CountForm({ run, plan, role }) {
     e.preventDefault();
     const bad = cmd.checkCount(count.text);
     if (bad) return count.setText(count.text);
-    await action.send(cmd.reportCount(run, plan, Number(count.text)));
+    const qty = Number(count.text);
+    // A count may wait on this device if the connection is down. Its request (quantity, plan version, count time) is fixed now.
+    await action.send(cmd.reportCount(run, plan, qty), { kind: 'report', label: cmd.reportLabel(plan, qty, run.itemType), ref: { runId: run.id, no: plan.no } });
   }
 
   return (
@@ -175,7 +182,8 @@ export function ClaimForm({ need, stock, onClose, onClaimed, onRefused }) {
     e.preventDefault();
     if (cmd.checkCount(count.text, { min: 1, max })) return count.setText(count.text);
     seen.current = need;
-    const result = await action.send(cmd.claim({ needId: need.id, sourcePointId: pointId, qty: Number(count.text) }));
+    const qty = Number(count.text);
+    const result = await action.send(cmd.claim({ needId: need.id, sourcePointId: pointId, qty }), { label: `Claim ${qty} ${itemWord(need.itemType, qty)} for ${need.shelterName}` });
     if (result) onClaimed(result.runId);
   }
   return (

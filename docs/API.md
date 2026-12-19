@@ -28,7 +28,11 @@ Send `Authorization: Bearer <token>` on everything except `POST /sessions`. Ever
 Who may report: PICKUP = coordinator (giver) and the run's volunteer (receiver); DELIVERY = the run's volunteer (giver) and
 the shelter that owns `needId` (receiver); RETURN = the run's volunteer (giver) and the coordinator (receiver). The side is
 taken from the token, never from the body. `reportedAt` (optional) is used only if it is within the last 24 hours and not
-in the future; otherwise the server's time is used.
+in the future; otherwise the server's time is used. The web app sends it with every count (the moment the person pressed
+"Report"), so a count that waited on a phone while offline still records when it was made. It is fixed once, so every
+retry carries the same bytes and the same `Idempotency-Key`.
+The web app keeps unsent counts in the tab's session storage, so they survive a page reload in the same tab. They are lost
+if the tab is closed, and nothing is sent while the tab is closed. The page also cannot load with no connection.
 
 Status codes: 400 bad input, 401 missing/invalid/expired link, 403 wrong role or not yours, 404 unknown, 409 a rule refused
 (`INSUFFICIENT_STOCK`, `NEED_TOO_LOW`, `STALE_VERSION`, `HANDOVER_OPEN`, `HANDOVER_CLOSED`, `NOT_ACCOUNTED`, ...), 413 body over

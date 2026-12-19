@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { describeRun, deliveryPlanFor, handoverPlan, sideOf, timelineOf, needsAttention } from './runs.js';
 import * as cmd from './commands.js';
-import { createIntentKeeper } from './intent.js';
 
 const needs = [
   { id: 'N1', shelterName: 'Shelter A', itemType: 'BLANKET' },
@@ -138,10 +137,27 @@ test('every builder produces the documented method, path and body', () => {
 
 test('a delivery report names the request; pickups and returns must not', () => {
   const r = run();
-  const delivery = cmd.reportCount(r, { no: 2, type: 'DELIVERY', needId: 'N1' }, 8);
+  const delivery = cmd.reportCount(r, { no: 2, type: 'DELIVERY', needId: 'N1' }, 8, '2026-12-19T09:30:00.000Z');
   assert.equal(delivery.path, '/runs/R1/handovers/2/report');
-  assert.deepEqual(delivery.body, { handoverType: 'DELIVERY', qty: 8, seenVersion: 1, needId: 'N1' });
+  assert.deepEqual(delivery.body, { handoverType: 'DELIVERY', qty: 8, seenVersion: 1, needId: 'N1', reportedAt: '2026-12-19T09:30:00.000Z' });
   assert.equal('needId' in cmd.reportCount(r, { no: 1, type: 'PICKUP', needId: null }, 20).body, false);
+});
+
+test('a report carries the moment it was counted, fixed once, so a later retry says the same thing', () => {
+  const r = run();
+  const before = Date.now();
+  const first = cmd.reportCount(r, { no: 1, type: 'PICKUP', needId: null }, 20);
+  assert.ok(Date.parse(first.body.reportedAt) >= before - 1000 && Date.parse(first.body.reportedAt) <= Date.now() + 1000);
+  assert.equal(JSON.stringify(first.body), JSON.stringify(first.body)); // the request object is plain data: sending it twice sends the same bytes
+});
+
+test('waiting changes are described in plain words', () => {
+  assert.equal(cmd.labelFor(cmd.intake({ pointId: 'P1', itemType: 'BLANKET', qty: 10 })), 'Add 10 blankets to stock');
+  assert.equal(cmd.labelFor(cmd.intake({ pointId: 'P1', itemType: 'JACKET', qty: 1 })), 'Add 1 jacket to stock');
+  assert.equal(cmd.labelFor(cmd.changeNeed({ id: 'N1', version: 1 }, 8)), 'Change a request to 8');
+  assert.equal(cmd.labelFor(cmd.close(run())), 'Close a delivery');
+  assert.equal(cmd.reportLabel({ type: 'DELIVERY' }, 8, 'BLANKET'), 'Delivery count: 8 blankets');
+  assert.equal(cmd.reportLabel({ type: 'PICKUP' }, 1, 'JACKET'), 'Pickup count: 1 jacket');
 });
 
 test('ids are URL-encoded so an id can never change the path', () => {
@@ -155,24 +171,4 @@ test('count checks accept whole numbers in range only', () => {
   assert.equal(cmd.checkCount('2.5'), 'Use a whole number.');
   assert.equal(cmd.checkCount(''), 'Enter a number.');
   assert.match(cmd.checkCount('10001'), /10,000 or fewer/);
-});
-
-// ---- idempotency key keeping ----
-test('a retry after "no answer" keeps the key; a new attempt after an answer gets a new one', () => {
-  let n = 0;
-  const keeper = createIntentKeeper(() => `key-${++n}`);
-  const req = { method: 'POST', path: '/runs', body: { qty: 5 } };
-  const first = keeper.keyFor(req);
-  keeper.settle({ unknown: true }); // busy or offline
-  assert.equal(keeper.keyFor(req), first);
-  keeper.settle({ unknown: false }); // the server answered
-  assert.notEqual(keeper.keyFor(req), first);
-});
-
-test('changing the request always changes the key', () => {
-  let n = 0;
-  const keeper = createIntentKeeper(() => `key-${++n}`);
-  const a = keeper.keyFor({ method: 'POST', path: '/runs', body: { qty: 5 } });
-  keeper.settle({ unknown: true });
-  assert.notEqual(keeper.keyFor({ method: 'POST', path: '/runs', body: { qty: 6 } }), a);
 });

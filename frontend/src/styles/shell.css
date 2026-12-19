@@ -394,4 +394,10 @@
   .app--volunteer .app__main {
     margin: 0 auto;
   }
+  /* The volunteer's column is one thumb-sized column (34rem) at every width. The two-column delivery layout above would
+     squeeze it into about 270px + 180px and push the count form out of its panel. */
+  .app--volunteer .detailgrid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'next' 'actions' 'bar' 'history' 'record';
+  }
 }

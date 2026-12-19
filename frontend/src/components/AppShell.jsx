@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import Icon from './Icon.jsx';
 import { LogoMark } from './Logo.jsx';
 import { Button, Loading, Notice } from './ui.jsx';
+import SyncStatus from './SyncStatus.jsx';
 import { LedgerProvider, useLedger } from '../lib/ledger.jsx';
 import { workspaceId } from '../lib/session.js';
 import { href } from '../pages/common.jsx';
@@ -85,6 +86,7 @@ function Frame({ session, link, sub, children, onNewDemo, onEnd }) {
           </ul>
         </nav>
         <main id="main" className="app__main" tabIndex="-1">
+          <SyncStatus link={link} />
           {children}
         </main>
       </div>

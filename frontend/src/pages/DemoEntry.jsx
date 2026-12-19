@@ -3,6 +3,7 @@ import Icon from '../components/Icon.jsx';
 import Logo from '../components/Logo.jsx';
 import { Button, Notice } from '../components/ui.jsx';
 import { apiConfigured, createSession } from '../lib/api.js';
+import { useOutbox } from '../lib/OutboxProvider.jsx';
 import { saveSession, workspaceId } from '../lib/session.js';
 
 const ICON = { coordinator: 'stock', shelter: 'home', volunteer: 'van' };
@@ -22,6 +23,9 @@ export default function DemoEntry({ session, expired, onStarted, onNewDemo }) {
   const [phase, setPhase] = useState('idle');
   const [message, setMessage] = useState('');
   const [error, setError] = useState(null);
+  // With no demo open, anything still saved on this device belonged to one that ended. Say so plainly: none of it can be sent now.
+  const { entries } = useOutbox();
+  const unsent = session ? [] : entries.filter((e) => e.state !== 'synced');
 
   async function start() {
     setPhase('busy');
@@ -41,6 +45,18 @@ export default function DemoEntry({ session, expired, onStarted, onNewDemo }) {
       <header className="entry__bar"><Logo /></header>
       <main id="main" tabIndex="-1" className="entry__main">
         {expired && <Notice tone="exception" title="Your demo ended.">Demos last 24 hours. Start a new one to continue.</Notice>}
+        {unsent.length > 0 && (
+          <Notice tone="block" title={`${unsent.length} saved change${unsent.length === 1 ? ' was' : 's were'} not sent.`}>
+            <ul className="unsent">
+              {unsent.map((e) => (
+                <li key={e.id}>
+                  <strong>{e.label}</strong>. {e.failure?.message ?? 'The demo ended before this could be sent. It was not recorded.'}
+                </li>
+              ))}
+            </ul>
+            Starting a new demo clears this list.
+          </Notice>
+        )}
         {!apiConfigured && <Notice tone="block" title="Not connected to a backend.">VITE_API_URL is not set, so a demo cannot be created.</Notice>}
 
         {!session ? (
