@@ -23,6 +23,7 @@ const PATHS = {
   search: `${circle(11, 11, 7)}M20 20l-4-4`,
   lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
   grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  download: 'M12 4v11M7.5 11 12 15.5 16.5 11M4 20h16',
   offline: 'M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5v.1M3 3l18 18',
 };
 

@@ -184,7 +184,7 @@
   color: var(--steel);
   font-size: 0.9rem;
 }
-.gview h4 {
+.gview .gview__sub {
   margin: 0 0 var(--s2);
   font-size: 1rem;
 }

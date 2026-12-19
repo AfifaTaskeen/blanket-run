@@ -951,3 +951,8 @@
 .rmap__keyline--plan {
   border-top: 3px dashed var(--blue-deep);
 }
+/* Accountability report box (coordinator, delivery detail) */
+.reportbox { margin-top: var(--s4); }
+.reportbox h2 { margin-bottom: 4px; }
+.reportbox .btn { margin-top: 8px; }
+.reportbox__status { min-height: 1.4em; margin-top: 8px; }

@@ -1,6 +1,7 @@
 import Icon from '../components/Icon.jsx';
 import { AckBar, CountForm, CoordinatorRunActions } from '../components/Actions.jsx';
 import { DisputeCard, NextStep, QtyBar, SlipRecord, Timeline } from '../components/RunTracker.jsx';
+import ReportButton from '../components/ReportButton.jsx';
 import { Empty } from '../components/ui.jsx';
 import { describeRun, disputeSummary, handoverPlan, itemWord, sideOf, volunteerWords } from '../lib/runs.js';
 import { StageChip, useWorld } from './common.jsx';
@@ -60,7 +61,10 @@ export default function RunDetail({ runId, backHref, backLabel }) {
           <h2>What has happened</h2>
           <Timeline run={run} handovers={handovers} needs={needs} />
         </section>
-        <div className="detailgrid__record"><SlipRecord run={run} destination={destination} /></div>
+        <div className="detailgrid__record">
+          <SlipRecord run={run} destination={destination} />
+          {role === 'coordinator' && <ReportButton run={run} handovers={handovers} needs={needs} />}
+        </div>
       </div>
     </>
   );

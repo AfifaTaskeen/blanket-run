@@ -19,7 +19,7 @@ function RunPart({ state, role }) {
       <NextStep run={run} desc={desc} viewerRole={role} />
       <DisputeCard summary={disputeFor(state)} />
       <section className="block" aria-label="Where every item is">
-        <h4>Where every item is</h4>
+        <h3 className="gview__sub">Where every item is</h3>
         <QtyBar run={run} />
       </section>
     </div>
@@ -30,7 +30,7 @@ function Board({ state }) {
   const needs = (state.needs ?? []).filter((n) => n.itemType === 'BLANKET');
   return (
     <div className="gtable">
-      <h4>Blanket requests</h4>
+      <h3 className="gview__sub">Blanket requests</h3>
       <table>
         <thead>
           <tr><th scope="col">Shelter</th><th scope="col">Asked</th><th scope="col">On the way</th><th scope="col">Delivered</th><th scope="col">Still open</th></tr>
@@ -56,7 +56,7 @@ function Stock({ state }) {
   const t = blanketTotals(state);
   return (
     <div className="gtable">
-      <h4>Blanket stock</h4>
+      <h3 className="gview__sub">Blanket stock</h3>
       <table>
         <thead>
           <tr><th scope="col">Centre</th><th scope="col">On shelf</th><th scope="col">Reserved</th><th scope="col">Carried</th><th scope="col">Delivered</th></tr>
@@ -113,7 +113,7 @@ function Final({ state, memo }) {
   const t = rec.totals;
   return (
     <section className="gfinal" aria-label="Final reconciliation">
-      <h4>Final reconciliation</h4>
+      <h3 className="gview__sub">Final reconciliation</h3>
       <p className="gfinal__line num"><strong>Claimed {rec.claimed}</strong> = {parts} = <strong>delivered {rec.delivered}</strong></p>
       <p className="gfinal__line num">
         <strong>Stock {t.received}</strong> before and after = {t.available} on the shelf + {t.delivered} delivered
@@ -132,7 +132,10 @@ export function RoleView({ parts, state, step, outcomes, memo, link }) {
   return (
     <section className="gview" aria-label={`${state.you.name}'s screen`}>
       <header className="gview__head">
-        <h3>{state.you.name}</h3>
+        <h3>
+          {state.you.name}
+          <span className="sr-only">, {ROLE_NAME[role]}</span>
+        </h3>
         <span className="gview__role">{ROLE_NAME[role]}</span>
       </header>
       {has('sync') && <SyncStatus link={link} />}

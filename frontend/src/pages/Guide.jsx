@@ -145,6 +145,18 @@ function Player({ session, offlineSwitch, onEnded }) {
   const running = phase === 'running';
   const finished = phase === 'complete';
   const shown = shownIndex != null ? STEPS[shownIndex] : null;
+
+  // The action button is disabled while a step runs, and a disabled button loses keyboard focus. When the step ends,
+  // give focus back to the button, but only if focus was actually lost, so a mouse user who clicked elsewhere is left alone.
+  const actionBox = useRef(null);
+  const wasRunning = useRef(false);
+  useEffect(() => {
+    if (wasRunning.current && !running) {
+      const active = document.activeElement;
+      if (!active || active === document.body || active.id === 'main') actionBox.current?.querySelector('button:not([disabled]), a')?.focus();
+    }
+    wasRunning.current = running;
+  }, [running]);
   const next = done < STEPS.length ? STEPS[done] : null;
   const verifyFailed = phase === 'failed' && checks.length > 0;
   // While a step runs, keep showing the screens of the last finished step instead of blanking them.
@@ -212,7 +224,7 @@ function Player({ session, offlineSwitch, onEnded }) {
             </Notice>
           )}
 
-          <div className="gstory__action">{action}</div>
+          <div className="gstory__action" ref={actionBox}>{action}</div>
 
           <p className="gstory__fine muted">
             {confirmRestart ? (
@@ -227,7 +239,8 @@ function Player({ session, offlineSwitch, onEnded }) {
           </p>
         </aside>
 
-        <section className="gviews" aria-label="What each person sees" aria-busy={running}>
+        <section className="gviews" aria-labelledby="gviews-h" aria-busy={running}>
+          <h2 id="gviews-h" className="sr-only">What each person sees</h2>
           {views.map((v) => (
             <RoleView key={v.ws} parts={v.parts} state={world[v.ws]} step={viewStep} outcomes={outcomes[viewStep.id] ?? []} memo={memo} link={session.links.find((l) => workspaceId(l) === v.ws)} />
           ))}
