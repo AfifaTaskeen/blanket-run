@@ -7,10 +7,43 @@ Blanket Run is a delivery ledger for winter relief. **A delivery cannot be close
 released.** Stock moves only when the two people at a handover independently report the same count, and a change of plan
 never moves stock by itself.
 
-Built solo for **AWS Winter Hacks 2026** (problem statement: *Blanket Run*).
+Built solo for **AWS Winter Hacks 2026** (problem statement: *Blanket Run*), with AI coding tools: ChatGPT and Claude Code
+(see the [AI development disclosure](#ai-development-disclosure)).
 
-- **Live demo:** https://main.d3ig1lnzdszht3.amplifyapp.com (isolated fictional demo sessions; each is a private copy that expires after 24 hours)
-- **Status:** a working hackathon prototype on real AWS. It is **not** a production NGO platform; see [Honest limitations](#honest-limitations).
+**Live demo: https://main.d3ig1lnzdszht3.amplifyapp.com**
+(isolated fictional demo sessions; each is a private copy that expires after 24 hours). Choose *Start guided demo* to watch the
+whole recovery in about two minutes, or *Explore the application* to try a role yourself.
+
+**Status:** a working hackathon prototype on real AWS. It is **not** a production NGO platform; see [Honest limitations](#honest-limitations).
+
+**Built on AWS:** Amplify Hosting (frontend) · API Gateway (HTTP API) · Lambda (Node.js 24) · DynamoDB (one on-demand table) ·
+CloudWatch Logs · SAM / CloudFormation (backend deployment). See [Architecture](docs/ARCHITECTURE.md).
+
+**What makes it more than a stock counter**
+
+- **Two independent counts.** Stock moves only when the two people at a handover report the same number. A mismatch becomes a
+  visible dispute, and neither side can see the other's lone count first.
+- **Safe under races and retries.** Every write is a version-checked DynamoDB transaction, and the request's idempotency record is
+  saved in the same transaction, so a double claim is refused and a lost response is answered with the first result instead of
+  acting twice.
+- **A delivery that cannot quietly lose items.** Plans are versioned and the volunteer must acknowledge a change. Surplus stays
+  visibly with the volunteer until the coordinator redirects or returns it, and closing is refused until the books balance.
+- **Works when the signal does not.** A volunteer's count can be made offline; it is sent exactly once on reconnection (it
+  survives a reload in the same tab, not a closed tab).
+- **Advice you can read.** Where the surplus could go is a deterministic ranking with a plain reason for each shelter. The
+  coordinator approves, and the server re-checks everything. It is not generative AI.
+
+**Verified evidence** (everything, including the failures, is in [TEST_REPORT.md](TEST_REPORT.md)):
+275 backend and 160 frontend tests, including property-based tests over random command sequences and deliberate-break checks.
+On real AWS, concurrent claims never reserved more than was allowed and same-key retries created no second delivery (up to about
+10 writers at once; this account's Lambda concurrency is about 10, so it is not 100 simultaneous writers). On the hosted site the
+guided demo passed 174 of 174 checks and the click-through journeys 39 of 39 (headless Edge; a Chrome scan of the main screens also
+passed). An independent audit found a shelter-authorization flaw; it is fixed, regression-tested and re-verified on the live API.
+**Not tested:** real phones, Firefox and Safari, screen readers, sustained load.
+
+Documentation: [Architecture](docs/ARCHITECTURE.md) · [Security](docs/SECURITY.md) · [API](docs/API.md) · [CI/CD](docs/CI-CD.md) ·
+[Test report](TEST_REPORT.md) · [Contributing](CONTRIBUTING.md). Continuous integration runs the backend tests, the frontend
+tests and build, and the SAM template check on every push (GitHub Actions).
 
 ![Landing page](docs/images/landing-desktop.png)
 
