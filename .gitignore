@@ -31,3 +31,6 @@ Thumbs.db
 
 # local Claude Code settings
 .claude/settings.local.json
+
+# private study notes and proposals (kept on disk, not tracked)
+/notes-private/
