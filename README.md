@@ -1,5 +1,7 @@
 # Blanket Run: every blanket accounted for
 
+[![CI](https://github.com/AfifaTaskeen/blanket-run/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AfifaTaskeen/blanket-run/actions/workflows/ci.yml)
+
 A volunteer leaves with 20 blankets for Shelter A. On the way, the shelter lowers its request to 8. Where do the other 12 go,
 and who knows they are still on the scooter?
 
