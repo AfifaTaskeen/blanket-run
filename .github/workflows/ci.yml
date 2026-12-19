@@ -1,0 +1,81 @@
+# Continuous integration for Blanket Run.
+#
+# This workflow only CHECKS the code. It never deploys anything and has no AWS credentials:
+#   - the backend and frontend tests run entirely in memory (no AWS calls),
+#   - the SAM template is validated offline.
+# Deployment is done separately: AWS Amplify builds and publishes the frontend on every push to main
+# (see amplify.yml and docs/CI-CD.md), and the backend is deployed by hand with `sam deploy` after a
+# reviewed CloudFormation change set.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Read-only token: nothing here needs to write to the repository.
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request cancels the older, now pointless, run.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "24" # the same major version as local development, amplify.yml and backend/package.json (engines >=24)
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install (exact versions from package-lock.json)
+        run: npm ci
+      - name: Rules, store, API and property tests
+        run: npm test
+
+  frontend:
+    name: Frontend tests and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install (exact versions from package-lock.json)
+        run: npm ci
+      - name: Unit tests
+        run: npm test
+      - name: Production build
+        run: npm run build
+
+  template:
+    name: SAM template validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - name: SAM CLI version (preinstalled on the runner image)
+        run: sam --version
+      - name: Validate and lint template.yaml (offline, no AWS credentials)
+        run: sam validate --lint --region ap-south-1
