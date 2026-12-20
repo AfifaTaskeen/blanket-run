@@ -12,7 +12,7 @@ never moves stock by itself.
 Built solo for **AWS Winter Hacks 2026** (problem statement: *Blanket Run*), with AI coding tools: ChatGPT and Claude Code
 (see the [AI development disclosure](#ai-development-disclosure)).
 
-**Live demo: https://main.d3ig1lnzdszht3.amplifyapp.com**
+**Live demo: https://main.d3ig1lnzdszht3.amplifyapp.com** · **[Watch Demo Video (2:51)](https://youtu.be/WHGr7l2S2G0)**
 (isolated fictional demo sessions; each is a private copy that expires after 24 hours). Choose *Start guided demo* to watch the
 whole recovery in about two minutes, or *Explore the application* to try a role yourself.
 
